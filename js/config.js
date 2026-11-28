@@ -4,7 +4,7 @@
 // prima controlla che i valori della colonna "ufficiale" qui sotto siano giusti.
 'use strict';
 
-const PA_VERSION = '1.0.0';
+const PA_VERSION = '1.1.0';
 const PA_PW_H = 'b6b4b34d1a81884584d41df92cd8cb16431597cbf6a38d8e3c266e0be4093d5d';   // impronta di "portale118|<password>"
 const PA_REMEMBER_DAYS = 7;
 const GH = 'centrale118rsm-code';

@@ -117,21 +117,32 @@ function gateLogout() { lsSet('pa_gate', null); location.reload(); }
 
 // ── navigazione ──
 const NAV = [
-    { sec: 'Generale', items: [['console', 'monitor_heart', 'Console'], ['allarmi', 'notifications_active', 'Cose da guardare']] },
-    { sec: 'Squadra', team: true, items: [['panoramica', 'dashboard', 'Panoramica'], ['errori', 'bug_report', 'Errori e problemi'], ['persone', 'groups', 'Dipendenti'], ['accessi', 'insights', 'Accessi in tempo reale'], ['notifiche', 'notifications', 'Notifiche'], ['calendari', 'event', 'Calendari Google'], ['motore', 'smart_toy', 'Motore'], ['richieste', 'inbox', 'Richieste'], ['registro', 'history', 'Registro modifiche'], ['copie', 'backup', 'Copie di sicurezza'], ['consumi', 'data_usage', 'Consumi Firebase'], ['nomi', 'how_to_reg', 'Nomi occupati']] },
-    { sec: 'Comuni', items: [['account', 'manage_accounts', 'Account e password'], ['telefoni', 'devices', 'Telefoni collegati'], ['diario', 'receipt_long', 'Registro del portale'], ['impostazioni', 'tune', 'Impostazioni']] }
+    { sec: '', items: [['console', 'monitor_heart', 'Console']] },
+    { sec: 'Squadra', team: true, items: [['panoramica', 'fact_check', 'Stato'], ['persone', 'groups', 'Dipendenti'], ['errori', 'bug_report', 'Errori'], ['notifiche', 'notifications', 'Notifiche'], ['calendari', 'event', 'Calendari'], ['altro', 'apps', 'Altro']] },
+    { sec: 'Generale', items: [['account', 'manage_accounts', 'Account e password'], ['impostazioni', 'settings', 'Impostazioni']] }
 ];
+// pagine raggiungibili da "Altro" (squadra) e da Account / Impostazioni
+const MORE_TEAM = [['accessi', 'insights', 'Accessi in tempo reale', 'Chi è online e cosa guarda'], ['motore', 'smart_toy', 'Motore', 'Il servizio che manda notifiche e aggiorna i calendari'], ['richieste', 'inbox', 'Richieste', 'Cambi, ferie e permessi dal portale'], ['registro', 'history', 'Registro modifiche', 'Chi ha cambiato i turni'], ['copie', 'backup', 'Copie di sicurezza', 'Le copie dei turni'], ['consumi', 'data_usage', 'Consumi Firebase', 'Letture e scritture al giorno'], ['nomi', 'how_to_reg', 'Nomi occupati', 'Libera un nome in “Chi sei?”']];
+const MORE_OTHER = [['telefoni', 'devices', 'Telefoni collegati'], ['diario', 'receipt_long', 'Registro del portale'], ['allarmi', 'notifications_active', 'Cose da guardare']];
 const PAGE_TITLES = {};
 NAV.forEach(s => s.items.forEach(i => PAGE_TITLES[i[0]] = i[2]));
-const TEAM_PAGES = new Set(NAV.find(s => s.team).items.map(i => i[0]));
+MORE_TEAM.concat(MORE_OTHER).forEach(i => PAGE_TITLES[i[0]] = i[2]);
+PAGE_TITLES.panoramica = 'Stato';
+const TEAM_PAGES = new Set(NAV.find(s => s.team).items.map(i => i[0]).concat(MORE_TEAM.map(i => i[0])));
+const navOn = id => PA.page === id || (id === 'altro' && MORE_TEAM.some(m => m[0] === PA.page)) || (id === 'account' && PA.page === 'telefoni') || (id === 'impostazioni' && PA.page === 'diario');
 
 function renderNav() {
     const nav = $('#nav');
-    nav.innerHTML = NAV.map(s => `<div class="nav-sec">${s.team ? `<div class="nav-h">Squadra</div><div class="team-sw">${Object.keys(TEAMS).map(k => `<button class="${PA.team === k ? 'on' : ''}" onclick="setTeam('${k}')" style="--tc:${TEAMS[k].color}">${ico(TEAMS[k].icon)}${TEAMS[k].name}<em class="mode-dot ${PA.mode[k]}">${PA.mode[k] === 'prova' ? 'P' : 'U'}</em></button>`).join('')}</div>` : `<div class="nav-h">${s.sec}</div>`}
-        ${s.items.map(([id, ic, l]) => `<button class="nav-i${PA.page === id ? ' on' : ''}" onclick="go('${id}')">${ico(ic)}<span>${l}</span><em class="nb" id="nb-${id}"></em></button>`).join('')}</div>`).join('');
+    nav.innerHTML = NAV.map(s => `<div class="nav-sec">${s.team ? `<div class="nav-h">Squadra</div><div class="team-sw">${Object.keys(TEAMS).map(k => `<button class="${PA.team === k ? 'on' : ''}" onclick="setTeam('${k}')" style="--tc:${TEAMS[k].color}">${ico(TEAMS[k].icon)}${TEAMS[k].name}<em class="mode-dot ${PA.mode[k]}">${PA.mode[k] === 'prova' ? 'P' : 'U'}</em></button>`).join('')}</div>` : s.sec ? `<div class="nav-h">${s.sec}</div>` : ''}
+        ${s.items.map(([id, ic, l]) => `<button class="nav-i${navOn(id) ? ' on' : ''}" onclick="go('${id}')">${ico(ic)}<span>${l}</span><em class="nb" id="nb-${id}"></em></button>`).join('')}</div>`).join('');
+    // barra in basso sul telefono
+    const bb = $('#bottom'); if(bb) {
+        const it = [['console', 'monitor_heart', 'Console', () => PA.page === 'console'], ['aut', TEAMS.aut.icon, 'Autisti', () => TEAM_PAGES.has(PA.page) && PA.team === 'aut'], ['inf', TEAMS.inf.icon, 'Infermieri', () => TEAM_PAGES.has(PA.page) && PA.team === 'inf'], ['account', 'manage_accounts', 'Account', () => PA.page === 'account' || PA.page === 'telefoni'], ['menu', 'menu', 'Menu', () => false]];
+        bb.innerHTML = it.map(([id, ic, l, on]) => `<button class="${on() ? 'on' : ''}" onclick="${id === 'menu' ? "document.body.classList.add('nav-open')" : TEAMS[id] ? `setTeam('${id}')` : `go('${id}')`}">${ico(ic)}<span>${l}</span>${id === 'console' ? '<em class="nb" id="nb-bottom"></em>' : ''}</button>`).join('');
+    }
     updateBadges();
 }
-function setTeam(k) { PA.team = k; lsSet('pa_team', k); PA.person = null; if(!TEAM_PAGES.has(PA.page)) PA.page = 'panoramica'; renderNav(); renderPage(); }
+function setTeam(k) { PA.team = k; lsSet('pa_team', k); PA.person = null; if(!TEAM_PAGES.has(PA.page)) PA.page = 'panoramica'; document.body.classList.remove('nav-open'); renderNav(); renderPage(); window.scrollTo(0, 0); }
 function go(id, opt) {
     PA.page = id; PA.person = opt && opt.person || null; if(opt && opt.team) { PA.team = opt.team; lsSet('pa_team', opt.team); }
     document.body.classList.remove('nav-open'); renderNav(); renderPage(); const m = $('#main'); if(m) m.scrollTop = 0; window.scrollTo(0, 0);

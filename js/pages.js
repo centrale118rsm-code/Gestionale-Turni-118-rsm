@@ -7,30 +7,33 @@ function checkRow(c) {
     const click = c.page ? `onclick="go('${c.page}',{team:'${c.team}'})"` : c.detail && /^https?:/.test(c.detail) ? `onclick="window.open('${esc(c.detail)}','_blank')"` : '';
     return `<button class="chk t-${c.tone}" ${click}><span class="chk-ico">${ico(c.icon)}</span><span class="chk-main"><b>${esc(c.title)}</b><small>${esc(c.summary)}</small></span><span class="chk-st">${ico(TONE_ICO[c.tone])}<em>${TONE_TXT[c.tone]}</em></span>${c.page ? ico('chevron_right', 'chev') : ''}</button>`;
 }
-function teamHero(k) {
-    const cs = checksOf(k), w = worst(cs), n = cs.filter(c => c.tone === 'err' || c.tone === 'warn').length, D = PA.data[k];
+function teamHero(k, link) {
+    const cs = checksOf(k), w = worst(cs), bad = cs.filter(c => c.tone === 'err' || c.tone === 'warn'), D = PA.data[k];
     const on = D ? D.real.filter(s => s.online).length : 0;
     const t0 = new Date(); t0.setHours(0, 0, 0, 0); const today = D ? D.real.filter(s => s.start >= t0.getTime()).length : 0;
-    return `<div class="hero t-${w}" style="--tc:${TEAMS[k].color}">
-        <div class="hero-top"><span class="hero-team">${ico(TEAMS[k].icon)}${TEAMS[k].name}</span><span class="mode-chip ${PA.mode[k]}">${T(k).label}</span></div>
-        <div class="hero-st">${ico(TONE_ICO[w])}<div><b>${w === 'ok' ? 'Tutto funziona' : w === 'wait' ? 'Controllo in corso' : n + (n === 1 ? ' cosa da guardare' : ' cose da guardare')}</b><small>${cs.filter(c => c.tone === 'err' || c.tone === 'warn').slice(0, 2).map(c => esc(c.title)).join(' · ') || 'Nessun problema trovato'}</small></div></div>
-        <div class="hero-kpi"><div><b>${on}</b><span>online ora</span></div><div><b>${today}</b><span>aperture oggi</span></div><div><b>${k === 'inf' ? realProblems(k, 1).length : '—'}</b><span>errori 24 h</span></div></div></div>`;
+    return `<div class="hero t-${w}" style="--tc:${TEAMS[k].color}" ${link ? `onclick="setTeam('${k}')" role="button"` : ''}>
+        <div class="hero-top"><span class="hero-team">${ico(TEAMS[k].icon)}${TEAMS[k].name}</span><span class="mode-chip ${PA.mode[k]}">${PA.mode[k] === 'prova' ? 'Prova' : 'Ufficiale'}</span></div>
+        <div class="hero-st">${ico(TONE_ICO[w])}<b>${w === 'ok' ? 'Tutto funziona' : w === 'wait' ? 'Controllo in corso…' : bad.length + (bad.length === 1 ? ' cosa da guardare' : ' cose da guardare')}</b></div>
+        <div class="hero-kpi"><span><b>${on}</b> online</span><span><b>${today}</b> aperture oggi</span>${k === 'inf' ? `<span><b>${realProblems(k, 1).length}</b> errori oggi</span>` : ''}</div></div>`;
 }
 
 // ── Console ──
 function page_console() {
     if(!PA.data.aut && !PA.data.inf) return loading('Controllo le due app…');
-    return `<div class="grid2">${['aut', 'inf'].map(teamHero).join('')}</div>
-        <div class="grid2">${['aut', 'inf'].map(k => card(`${TEAMS[k].name}: tutti i controlli`, 'fact_check', `<div class="chks">${checksOf(k).map(checkRow).join('')}</div>`, `<button class="btn sm ghost" onclick="go('panoramica',{team:'${k}'})">Apri ${ico('arrow_forward')}</button>`)).join('')}</div>
-        ${note('La console rilegge tutto ogni 5 minuti mentre è aperta. Le soglie (per esempio dopo quanto tempo il motore fermo diventa rosso) si cambiano in <b>Impostazioni</b>.')}`;
+    const bad = ['aut', 'inf'].flatMap(checksOf).filter(c => c.tone === 'err' || c.tone === 'warn').sort((a, b) => TONE_RANK[b.tone] - TONE_RANK[a.tone]);
+    return `<div class="grid2">${['aut', 'inf'].map(k => teamHero(k, true)).join('')}</div>
+        ${card('Cose da guardare', 'flag', bad.length ? `<div class="chks">${bad.map(c => checkRow(Object.assign({}, c, { title: TEAMS[c.team].name + ' · ' + c.title }))).join('')}</div>` : empty('verified', 'Niente da guardare: è tutto verde.', 'ok'))}
+        <p class="foot-note">Tocca Autisti o Infermieri per vedere tutti i controlli. I dati si aggiornano da soli ogni 5 minuti.</p>`;
 }
-function page_allarmi() {
-    const all = ['aut', 'inf'].flatMap(checksOf).filter(c => c.tone === 'err' || c.tone === 'warn').sort((a, b) => TONE_RANK[b.tone] - TONE_RANK[a.tone]);
-    return all.length ? card('', '', `<div class="chks">${all.map(c => checkRow(Object.assign({}, c, { title: TEAMS[c.team].name + ' · ' + c.title }))).join('')}</div>`) : empty('verified', 'Niente da guardare: tutti i controlli sono verdi.', 'ok');
-}
+function page_allarmi() { return page_console(); }
 function page_panoramica() {
     const k = PA.team;
     return teamHero(k) + card('Controlli', 'fact_check', `<div class="chks">${checksOf(k).map(checkRow).join('')}</div>`) + (T(k).toCheck ? note('Stai guardando l’app <b>ufficiale</b>: alcuni indirizzi dei dati vanno ancora verificati al passaggio.') : '');
+}
+function page_altro() {
+    const k = PA.team, cs = checksOf(k);
+    return `<div class="tiles">${MORE_TEAM.map(([id, ic, l, d]) => { const c = cs.find(x => x.page === id); const t = c && (c.tone === 'err' || c.tone === 'warn') ? c.tone : '';
+        return `<button class="tile ${t}" onclick="go('${id}')">${ico(ic)}<b>${l}</b><small>${d}</small>${t ? `<em class="dot ${t}"></em>` : ''}</button>`; }).join('')}</div>`;
 }
 
 // ── Errori ──
