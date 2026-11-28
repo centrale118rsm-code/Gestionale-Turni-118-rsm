@@ -7,7 +7,7 @@ function page_account() {
     const sum = ['aut', 'inf'].map(t => { const nm = acctNames(t); return { t, n: nm.length, set: nm.filter(n => acctRec(t, n).h).length, blk: nm.filter(n => acctRec(t, n).blocked).length, fam: nm.filter(n => acctRec(t, n).fam).length, ph: nm.reduce((x, n) => x + ((PA.acctDevs || {})[t + '|' + n] || []).length, 0) }; });
     const t = PA.acctTeam, q = nameKey(PA.acctSearch), names = acctNames(t).filter(n => !q || nameKey(n).includes(q));
     return `<div class="grid2">${sum.map(x => `<div class="sumcard" style="--tc:${TEAMS[x.t].color}">${ico(TEAMS[x.t].icon)}<div><b>${TEAMS[x.t].name}</b><small>${x.set}/${x.n} con password scelta · ${x.n - x.set} provvisorie${x.blk ? ' · ' + x.blk + ' bloccati' : ''} · ${x.ph} telefoni · ${x.fam} familiari</small></div></div>`).join('')}</div>
-        <div class="toolbar"><div class="seg">${['aut', 'inf'].map(k => `<button class="${t === k ? 'on' : ''}" onclick="PA.acctTeam='${k}';rerender()">${ico(TEAMS[k].icon)}${TEAMS[k].name}</button>`).join('')}</div>
+        <div class="toolbar"><button class="btn" onclick="go('telefoni')">${ico('devices')}Telefoni collegati</button><div class="seg">${['aut', 'inf'].map(k => `<button class="${t === k ? 'on' : ''}" onclick="PA.acctTeam='${k}';rerender()">${ico(TEAMS[k].icon)}${TEAMS[k].name}</button>`).join('')}</div>
             <div class="search">${ico('search')}<input type="search" placeholder="Cerca" value="${esc(PA.acctSearch)}" oninput="PA.acctSearch=this.value;rerender();const i=document.querySelector('.search input');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div></div>
         ${card('', '', `<div class="tbl acct"><div class="tr th"><span>Nome</span><span>Password</span><span>Telefoni</span><span>Azioni</span></div>${names.map(n => { const r = acctRec(t, n), dl = (PA.acctDevs || {})[t + '|' + n] || [], fl = (PA.acctDevs || {})['fam|' + t + '|' + n] || [];
             const st = r.blocked ? pill('Bloccato', 'err') : r.h ? pill('Scelta' + (r.at ? ' il ' + new Date(r.at).toLocaleDateString('it-IT') : ''), 'ok') : pill('Provvisoria (118)', 'muted');
@@ -42,11 +42,23 @@ function page_impostazioni() {
     return card('App da controllare', 'swap_horiz', `<div class="mode-grid">${Object.keys(TEAMS).map(k => `<div class="mode-box" style="--tc:${TEAMS[k].color}"><b>${ico(TEAMS[k].icon)}${TEAMS[k].name}</b><div class="seg">${['prova', 'ufficiale'].map(m => `<button class="${PA.mode[k] === m ? 'on' : ''}" onclick="setMode('${k}','${m}')">${m === 'prova' ? 'Prova' : 'Ufficiale'}</button>`).join('')}</div><small>${esc(T(k).app)}</small></div>`).join('')}</div>
             ${note('Il giorno del passaggio alle app ufficiali basta scegliere <b>Ufficiale</b> qui. La scelta vale su questo dispositivo.')}`)
         + card('Soglie dei controlli', 'tune', `<div class="fields">${f('motoreWarnMin', 'Motore fermo: giallo dopo', 'minuti')}${f('motoreErrMin', 'Motore fermo: rosso dopo', 'minuti')}${f('calWarnH', 'Calendari non aggiornati: giallo dopo', 'ore')}${f('calErrH', 'Calendari non aggiornati: rosso dopo', 'ore')}${f('backupWarnD', 'Nessuna copia: giallo dopo', 'giorni')}${f('backupErrD', 'Nessuna copia: rosso dopo', 'giorni')}${f('reqWarnD', 'Richiesta ferma: gialla dopo', 'giorni')}${f('readsWarn', 'Letture Firebase al giorno: giallo sopra', '')}${f('readsErr', 'Letture Firebase al giorno: rosso sopra', '')}</div><div class="row-act"><button class="btn ghost" onclick="resetLimits()">${ico('restart_alt')}Valori iniziali</button></div>`)
+        + card('Registro del portale', 'receipt_long', `<p class="muted" style="margin:0 0 10px">Tutto quello che è stato fatto da qui: password, blocchi, nomi liberati.</p><button class="btn" onclick="go('diario')">${ico('receipt_long')}Apri il registro</button>`)
+        + card('Installa sul telefono', 'install_mobile', installHelp())
         + card('Portale', 'info', `<dl class="kv"><dt>Versione</dt><dd>${PA_VERSION}</dd><dt>Accesso ricordato</dt><dd>${PA_REMEMBER_DAYS} giorni su questo dispositivo</dd></dl><div class="row-act"><button class="btn danger-ghost" onclick="gateLogout()">${ico('logout')}Esci dal portale</button></div>`);
 }
 function setMode(k, m) { PA.mode[k] = m; lsSet('pa_mode', PA.mode); audit('App controllata: ' + TEAMS[k].name + ' → ' + m, k); PA.data[k] = null; PA.gh[k] = null; ICS[k] = null; renderNav(); rerender(); refreshAll(true); }
 function setLimit(k, v) { const n = parseInt(v, 10); if(n > 0) { PA.limits[k] = n; lsSet('pa_limits', PA.limits); updateBadges(); toast('Soglia salvata'); } }
 function resetLimits() { PA.limits = Object.assign({}, PA_DEFAULT_LIMITS); lsSet('pa_limits', {}); rerender(); toast('Soglie riportate ai valori iniziali'); }
+
+// ── installazione sul telefono ──
+let paInstallEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); paInstallEvt = e; if(PA.page === 'impostazioni') rerender(); });
+async function paInstall() { if(!paInstallEvt) return; paInstallEvt.prompt(); try { await paInstallEvt.userChoice; } catch(e) {} paInstallEvt = null; rerender(); }
+function installHelp() {
+    if(window.matchMedia && matchMedia('(display-mode: standalone)').matches) return empty('check_circle', 'Il portale è già installato su questo dispositivo.', 'ok');
+    if(paInstallEvt) return `<button class="btn primary" onclick="paInstall()">${ico('download')}Installa il portale</button>`;
+    return `<ul class="steps"><li><b>iPhone (Safari)</b>: tocca ${ico('ios_share')} Condividi › <b>Aggiungi alla schermata Home</b>.</li><li><b>Android (Chrome)</b>: menu ⋮ › <b>Installa app</b> (o “Aggiungi a schermata Home”).</li></ul>`;
+}
 
 // ── avvio ──
 function boot() {
@@ -54,6 +66,7 @@ function boot() {
     const h = (location.hash || '').slice(1).split('/');
     if(h[0] && PAGE_TITLES[h[0]]) PA.page = h[0]; if(h[1] && TEAMS[h[1]]) PA.team = h[1];
     renderNav(); renderPage(); refreshAll(true);
+    if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw:', e && e.message));
     setInterval(() => { if(document.visibilityState === 'visible') refreshAll(true); }, 5 * 60000);
 }
 document.addEventListener('DOMContentLoaded', () => { if(gateOk()) { document.documentElement.classList.remove('locked'); boot(); } else setTimeout(() => { const i = $('#gate-pw'); if(i) i.focus(); }, 50); });

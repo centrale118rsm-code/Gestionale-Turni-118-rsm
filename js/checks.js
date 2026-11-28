@@ -111,7 +111,7 @@ const TONE_RANK = { err: 4, warn: 3, wait: 2, info: 1, ok: 0 };
 const worst = list => list.reduce((w, c) => TONE_RANK[c.tone] > TONE_RANK[w] ? c.tone : w, 'ok');
 function updateBadges() {
     const all = ['aut', 'inf'].flatMap(checksOf).filter(c => c.tone === 'err' || c.tone === 'warn');
-    const b = $('#nb-allarmi'); if(b) { b.textContent = all.length || ''; b.className = 'nb ' + (all.some(c => c.tone === 'err') ? 'err' : all.length ? 'warn' : ''); }
+    ['#nb-console', '#nb-bottom'].forEach(id => { const b = $(id); if(b) { b.textContent = all.length || ''; b.className = 'nb ' + (all.some(c => c.tone === 'err') ? 'err' : all.length ? 'warn' : ''); } });
     const team = checksOf(PA.team);
-    team.forEach(c => { const x = c.page && $('#nb-' + c.page); if(x && (c.tone === 'err' || c.tone === 'warn')) { x.textContent = '!'; x.className = 'nb ' + c.tone; } });
+    team.forEach(c => { const pg = c.page && (MORE_TEAM.some(m => m[0] === c.page) ? 'altro' : c.page); const x = pg && $('#nb-' + pg); if(x && (c.tone === 'err' || c.tone === 'warn') && !x.classList.contains('err')) { x.textContent = '!'; x.className = 'nb ' + c.tone; } });
 }
