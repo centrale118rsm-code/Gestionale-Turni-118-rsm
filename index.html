@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="it" class="locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1220">
+<title>Portale Admin 118</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1220'/%3E%3Cpath d='M18 34h7l4-10 6 18 4-8h7' fill='none' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block">
+<link rel="stylesheet" href="css/portale.css?v=1">
+</head>
+<body>
+<!-- accesso -->
+<div id="gate">
+    <form class="gate-card" onsubmit="return gateTry(event)" autocomplete="off">
+        <div class="gate-logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0b1220"/><path d="M14 34h8l5-12 7 22 5-10h11" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h1>Portale Admin 118</h1>
+        <p>Console tecnica delle app Autisti e Infermieri</p>
+        <label class="gate-in"><span class="mi">lock</span><input id="gate-pw" type="password" placeholder="Password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Password"></label>
+        <div id="gate-err" class="gate-err" role="alert"></div>
+        <button class="btn primary big" type="submit">Entra<span class="mi">arrow_forward</span></button>
+    </form>
+</div>
+
+<!-- portale -->
+<div id="shell">
+    <aside id="side">
+        <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#111a2e"/><path d="M14 34h8l5-12 7 22 5-10h11" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Portale Admin</b><small>118 · Autisti e Infermieri</small></div></div>
+        <nav id="nav"></nav>
+        <div class="side-foot"><span id="updated">Dati in arrivo…</span></div>
+    </aside>
+    <div class="scrim" onclick="document.body.classList.remove('nav-open')"></div>
+    <main id="main">
+        <header class="top">
+            <button class="icon-btn menu-btn" onclick="document.body.classList.toggle('nav-open')" aria-label="Menu"><span class="mi">menu</span></button>
+            <div class="top-t"><h1 id="page-title">Console</h1><div id="page-sub"></div></div>
+            <button class="icon-btn" id="refresh" onclick="refreshAll()" title="Aggiorna i dati" aria-label="Aggiorna"><span class="mi">refresh</span></button>
+        </header>
+        <div id="content"></div>
+    </main>
+</div>
+<div id="modal"></div>
+<div id="toasts"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="js/config.js?v=1"></script>
+<script src="js/core.js?v=1"></script>
+<script src="js/data.js?v=1"></script>
+<script src="js/checks.js?v=1"></script>
+<script src="js/pages.js?v=1"></script>
+<script src="js/comuni.js?v=1"></script>
+</body>
+</html>
