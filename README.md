@@ -1,0 +1,9 @@
+# Portale Admin 118
+
+Console tecnica delle app Turni Autisti e Turni Infermieri (118 San Marino): controlla che app, motore delle notifiche, calendari Google, Firebase, richieste e copie di sicurezza funzionino, e gestisce account, password e nomi dei dipendenti.
+
+- Si apre all'indirizzo https://centrale118rsm-code.github.io/Gestionale-Turni-118-rsm/ (GitHub Pages, ramo `main`, cartella principale).
+- Accesso con password (nel codice c'è solo la sua impronta).
+- `js/config.js`: indirizzi delle app di prova e ufficiali, soglie dei controlli. Il passaggio alle app ufficiali si fa da **Impostazioni** nel portale.
+- Altri file: `js/core.js` (base, accesso, menu), `js/data.js` (letture Firebase e GitHub), `js/checks.js` (controlli), `js/pages.js` (pagine delle squadre), `js/comuni.js` (account, telefoni, registro, impostazioni), `css/portale.css`.
+- Quando cambi un file, aumenta il numero `?v=` accanto al file in `index.html`, così i browser scaricano la versione nuova.
