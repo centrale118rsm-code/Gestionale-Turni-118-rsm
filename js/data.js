@@ -22,15 +22,18 @@ function normSession(kind, id, x) {
 }
 const isTestSess = s => /Headless/i.test(s.ua);
 
-async function loadTeam(k) {
+// light = aggiornamento automatico: le aperture si rileggono solo delle ultime ore e si uniscono a quelle già lette
+// (rileggerle tutte ogni volta costava ~400-800 letture Firebase a giro)
+async function loadTeam(k, light) {
     if(PA.loading[k]) return PA.loading[k];
-    const C = T(k);
+    const C = T(k), prev = PA.data[k];
+    const incr = !!(light && prev && prev.sessionsOk && prev.sessions);
     PA.loading[k] = (async () => {
         const db = await fdb(C.fb), cfg = n => db.collection(C.cfgCol).doc(C.ns + n);
-        const since = Date.now() - PA_SESS_DAYS * 864e5;
+        const since = Date.now() - PA_SESS_DAYS * 864e5, from = incr ? Date.now() - PA_SESS_LIGHT_H * 36e5 : since;
         const dates = []; for(let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); dates.push(ymd(d)); }
-        const sessQ = C.sessions.kind === 'autUff' ? db.collection(C.sessions.col).orderBy('startedAt', 'desc').limit(400)
-            : db.collection(C.sessions.col).where('startTime', '>=', firebase.firestore.Timestamp.fromMillis(since)).orderBy('startTime', 'desc').limit(800);
+        const sessQ = C.sessions.kind === 'autUff' ? db.collection(C.sessions.col).where('startedAt', '>=', new Date(from).toISOString()).orderBy('startedAt', 'desc').limit(400)
+            : db.collection(C.sessions.col).where('startTime', '>=', firebase.firestore.Timestamp.fromMillis(from)).orderBy('startTime', 'desc').limit(800);
         const idsQ = C.idsKind === 'doc' ? cfg('identities') : db.collection('infermieri26_identities');
         const [sess, ids, set, push, snap, req, cons, ...logs] = await Promise.all([
             safe(sessQ.get()), safe(idsQ.get()), safe(cfg('settings').get()), safe(cfg('push').get()), safe(cfg('snapindex').get()),
@@ -41,7 +44,9 @@ async function loadTeam(k) {
         let identities = [];
         if(ids && C.idsKind === 'doc') identities = Object.entries((ids.exists && ids.data().u) || {}).map(([uid, v]) => ({ uid, name: v.name, at: ms(v.updatedAt) }));
         else if(ids && ids.docs) identities = ids.docs.map(d => { const x = d.data() || {}; return { uid: d.id, name: x.name, at: ms(x.updatedAt) }; });
-        const sessions = sess ? sess.docs.map(d => normSession(C.sessions.kind, d.id, d.data() || {})).filter(s => !s.start || s.start >= since) : [];
+        let sessions = sess ? sess.docs.map(d => normSession(C.sessions.kind, d.id, d.data() || {})).filter(s => !s.start || s.start >= since) : [];
+        if(incr && sess) { const got = new Set(sessions.map(s => s.id)); sessions = sessions.concat(prev.sessions.filter(s => !got.has(s.id) && (!s.start || s.start >= since))).sort((a, b) => (b.start || 0) - (a.start || 0)); }
+        else if(incr) sessions = prev.sessions;
         PA.data[k] = {
             at: Date.now(), ok: !!(sess || set), sessionsOk: !!sess,
             sessions, real: sessions.filter(s => !isTestSess(s)),
@@ -114,10 +119,10 @@ async function acctSave(t, n, patch, msg) {
     } catch(e) { toast('Non salvato: ' + (e.code || e.message), true); }
 }
 
-async function refreshAll(quiet) {
+async function refreshAll(quiet, light) {
     const btn = $('#refresh'); if(btn) btn.classList.add('spin');
     PA.refreshing = true; rerender();
-    await Promise.all([loadTeam('aut'), loadTeam('inf'), loadGh('aut'), loadGh('inf'), loadAccounts().catch(e => console.warn(e))]);
+    await Promise.all([loadTeam('aut', light), loadTeam('inf', light), loadGh('aut'), loadGh('inf'), loadAccounts().catch(e => console.warn(e))]);
     PA.refreshing = false; PA.lastRefresh = Date.now();
     if(btn) btn.classList.remove('spin');
     $('#updated').textContent = 'Dati delle ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
