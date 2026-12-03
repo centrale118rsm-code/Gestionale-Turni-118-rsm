@@ -67,6 +67,10 @@ function boot() {
     if(h[0] && PAGE_TITLES[h[0]]) PA.page = h[0]; if(h[1] && TEAMS[h[1]]) PA.team = h[1];
     renderNav(); renderPage(); refreshAll(true);
     if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw:', e && e.message));
-    setInterval(() => { if(document.visibilityState === 'visible') refreshAll(true); }, 5 * 60000);
+    // aggiornamento automatico leggero ogni 30 minuti, solo con il portale in primo piano
+    // (prima: completo ogni 5 minuti = migliaia di letture Firebase all'ora con il portale lasciato aperto)
+    const autoRefresh = () => { if(document.visibilityState === 'visible' && !PA.refreshing && Date.now() - (PA.lastRefresh || 0) >= PA_AUTO_REFRESH_MIN * 60000) refreshAll(true, true); };
+    setInterval(autoRefresh, 60000);
+    document.addEventListener('visibilitychange', autoRefresh);
 }
 document.addEventListener('DOMContentLoaded', () => { if(gateOk()) { document.documentElement.classList.remove('locked'); boot(); } else setTimeout(() => { const i = $('#gate-pw'); if(i) i.focus(); }, 50); });
