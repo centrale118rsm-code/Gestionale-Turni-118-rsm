@@ -4,7 +4,7 @@
 // prima controlla che i valori della colonna "ufficiale" qui sotto siano giusti.
 'use strict';
 
-const PA_VERSION = '1.1.1';
+const PA_VERSION = '1.2.0';
 const PA_PW_H = 'b6b4b34d1a81884584d41df92cd8cb16431597cbf6a38d8e3c266e0be4093d5d';   // impronta di "portale118|<password>"
 const PA_REMEMBER_DAYS = 7;
 const GH = 'centrale118rsm-code';
@@ -29,15 +29,16 @@ const TEAMS = {
             label: 'Prova autisti', app: PAGES + 'PROVA-MODIFICHE-TURNI/', repo: GH + '/PROVA-MODIFICHE-TURNI',
             motoreRepo: GH + '/PROVA-MODIFICHE-TURNI', calRepo: GH + '/PROVA-MODIFICHE-TURNI', excel: 'turni.xlsx',
             fb: 'aut', cfgCol: 'admin_config', ns: 'prova_', idsKind: 'doc',
-            // la prova autisti non salva ancora le sue aperture: si leggono quelle dell'app ufficiale (meno dettagli)
-            sessions: { col: 'app_sessions', kind: 'autUff', note: 'Aperture dell’app autisti ufficiale: la prova non le salva ancora.' },
+            // dal 04/12/2026 la nuova app autisti salva le aperture come gli infermieri (schermate e tocchi)
+            sessions: { col: 'prova_autisti_accessi', kind: 'inf', errDocs: true },   // errori: admin_config/<ns>errori_AAAA-MM-GG
             req: 'richieste_turni', reqAutistiStyle: true, coverage: 'M2 / P2 / N1'
         },
         ufficiale: {
             label: 'Autisti ufficiale', app: PAGES + 'Turni-Autisti-2026-Rsm/', repo: GH + '/Turni-Autisti-2026-Rsm',
             motoreRepo: GH + '/Turni-Autisti-2026-Rsm', calRepo: GH + '/Turni-Autisti-2026-Rsm', excel: 'turni.xlsx',
             fb: 'aut', cfgCol: 'admin_config', ns: '', idsKind: 'doc', toCheck: true,
-            sessions: { col: 'app_sessions', kind: 'autUff' }, req: 'richieste_turni', reqAutistiStyle: true, coverage: 'M2 / P2 / N1'
+            // nuova app: autisti_accessi (schermate e tocchi). app_sessions = vecchia app, ferma al 04/12/2026: si legge ancora per lo storico
+            sessions: { col: 'autisti_accessi', kind: 'inf', errDocs: true, old: { col: 'app_sessions', kind: 'autUff' } }, req: 'richieste_turni', reqAutistiStyle: true, coverage: 'M2 / P2 / N1'
         }
     },
     inf: {

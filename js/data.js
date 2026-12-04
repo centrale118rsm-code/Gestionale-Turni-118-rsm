@@ -18,7 +18,8 @@ function normSession(kind, id, x) {
     }
     const last = ms(x.lastActive);
     return { id, who: x.identity || '', device: x.device || deviceLabel(x.userAgent), ua: x.userAgent || '', start: ms(x.startTime), last, online: !!x.online && Date.now() - last < 120000, current: x.currentView || '',
-        views: (x.viewHistory || []).filter(v => v && v.view).map(v => ({ view: v.view, t: v.time || 0 })), errors: x.errors || [], ver: (x.errors && x.errors[0] && x.errors[0].ver) || x.appVer || '', wheel: x.wheelSpins || 0 };
+        views: (x.viewHistory || []).filter(v => v && v.view).map(v => ({ view: v.view, t: v.time || 0 })), errors: x.errors || [], ver: (x.errors && x.errors[0] && x.errors[0].ver) || x.appVer || '', wheel: x.wheelSpins || 0,
+        acts: Array.isArray(x.acts) ? x.acts.filter(a => a && a.w) : null, via: x.via || '', app: x.app || '' };
 }
 const isTestSess = s => /Headless/i.test(s.ua);
 
@@ -35,18 +36,33 @@ async function loadTeam(k, light) {
         const sessQ = C.sessions.kind === 'autUff' ? db.collection(C.sessions.col).where('startedAt', '>=', new Date(from).toISOString()).orderBy('startedAt', 'desc').limit(400)
             : db.collection(C.sessions.col).where('startTime', '>=', firebase.firestore.Timestamp.fromMillis(from)).orderBy('startTime', 'desc').limit(800);
         const idsQ = C.idsKind === 'doc' ? cfg('identities') : db.collection('infermieri26_identities');
-        const [sess, ids, set, push, snap, req, cons, ...logs] = await Promise.all([
-            safe(sessQ.get()), safe(idsQ.get()), safe(cfg('settings').get()), safe(cfg('push').get()), safe(cfg('snapindex').get()),
+        const O = C.sessions.old;   // raccolta della vecchia app (solo storico)
+        const oldQ = O ? db.collection(O.col).where('startedAt', '>=', new Date(from).toISOString()).orderBy('startedAt', 'desc').limit(200) : null;
+        const [sess, oldSess, ids, set, push, snap, req, cons, ...logs] = await Promise.all([
+            safe(sessQ.get()), oldQ ? safe(oldQ.get()) : Promise.resolve(null), safe(idsQ.get()), safe(cfg('settings').get()), safe(cfg('push').get()), safe(cfg('snapindex').get()),
             safe(db.collection(C.req).orderBy('timestamp', 'desc').limit(80).get()), safe(cfg('consumi').get()),
-            ...dates.map(d => safe(cfg('log_' + d).get()))
+            ...dates.map(d => safe(cfg('log_' + d).get())),
+            ...(C.sessions.errDocs ? dates.map(d => safe(cfg('errori_' + d).get())) : [])
         ]);
+        // autisti: gli errori dei telefoni stanno in un documento al giorno, per sessione (stesso id della sessione)
+        const errDocs = logs.splice(dates.length);
         const S = set && set.exists ? set.data() || {} : {};
         let identities = [];
         if(ids && C.idsKind === 'doc') identities = Object.entries((ids.exists && ids.data().u) || {}).map(([uid, v]) => ({ uid, name: v.name, at: ms(v.updatedAt) }));
         else if(ids && ids.docs) identities = ids.docs.map(d => { const x = d.data() || {}; return { uid: d.id, name: x.name, at: ms(x.updatedAt) }; });
         let sessions = sess ? sess.docs.map(d => normSession(C.sessions.kind, d.id, d.data() || {})).filter(s => !s.start || s.start >= since) : [];
+        if(oldSess) sessions = sessions.concat(oldSess.docs.map(d => Object.assign(normSession(O.kind, 'old_' + d.id, d.data() || {}), { oldApp: true })).filter(s => !s.start || s.start >= since)).sort((a, b) => (b.start || 0) - (a.start || 0));
         if(incr && sess) { const got = new Set(sessions.map(s => s.id)); sessions = sessions.concat(prev.sessions.filter(s => !got.has(s.id) && (!s.start || s.start >= since))).sort((a, b) => (b.start || 0) - (a.start || 0)); }
         else if(incr) sessions = prev.sessions;
+        if(errDocs.length) {
+            const byId = {}; sessions.forEach(s => { byId[s.id] = s; });
+            errDocs.forEach(x => { if(!x || !x.exists) return; Object.entries((x.data() || {}).s || {}).forEach(([sid, v]) => {
+                let s = byId[sid];
+                if(!s) { s = byId[sid] = normSession('inf', sid, { identity: v.identity || '', device: v.device, userAgent: v.userAgent, startTime: v.lastErrorAt, lastActive: v.lastErrorAt }); sessions.push(s); }
+                const seen = new Set((s.errors || []).map(e => e.t + '|' + e.msg)); s.errors = (s.errors || []).concat((v.errors || []).filter(e => !seen.has(e.t + '|' + e.msg)));
+                if(!s.ver && s.errors[0] && s.errors[0].ver) s.ver = s.errors[0].ver;
+            }); });
+        }
         PA.data[k] = {
             at: Date.now(), ok: !!(sess || set), sessionsOk: !!sess,
             sessions, real: sessions.filter(s => !isTestSess(s)),
