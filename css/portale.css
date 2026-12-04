@@ -277,3 +277,19 @@ pre { background: var(--surface-2); border: 1px solid var(--line-2); border-radi
     .kv { grid-template-columns: 1fr; gap: 2px; } .kv dd { margin-bottom: 6px; }
     .search { max-width: none; }
 }
+
+/* Attività passo per passo */
+.sel { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; max-width: 100%; }
+.sess { border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; margin: 0 0 10px; background: var(--surface); }
+.sess.live { border-color: var(--ok); }
+.sess-h { display: flex; align-items: center; gap: 10px; }
+.sess-h b { font-size: 13.5px; } .sess-h small { display: block; color: var(--text-3); font-size: 12px; margin-top: 2px; }
+.live-t { color: var(--ok); font-weight: 700; }
+.steps { list-style: none; margin: 9px 0 4px; padding: 0; border-top: 1px dashed var(--line); }
+.steps li { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+.steps li:last-child { border-bottom: 0; }
+.steps time { flex: 0 0 40px; color: var(--text-3); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.steps .mi { font-size: 17px; color: #2563eb; }
+.steps .st-tap .mi { color: #7c3aed; } .steps .st-day .mi, .steps .st-open .mi { color: #d97706; } .steps .st-app .mi { color: var(--text-3); }
+.steps small { display: block; color: var(--text-3); font-size: 11.5px; }
+.st-none { font-size: 12.5px; margin-top: 8px; }
