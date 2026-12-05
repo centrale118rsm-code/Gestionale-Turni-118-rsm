@@ -5,7 +5,7 @@
 'use strict';
 
 const PA_VERSION = '1.2.0';
-const PA_PW_H = '7994223baf705f1019c63dcaf971cc97f1f9a13e798850aa5ad77e0903abc377';   // impronta di "portale118|<password>"
+const PA_PW_H = 'afccda6480957f4a304448b4815eb6a31d0194de347722f4e0f6ed0663c34328';   // impronta di "portale118|<password>"
 const PA_REMEMBER_DAYS = 7;
 const GH = 'centrale118rsm-code';
 const PAGES = 'https://centrale118rsm-code.github.io/';
