@@ -118,7 +118,7 @@ function gateLogout() { lsSet('pa_gate', null); location.reload(); }
 // ── navigazione ──
 const NAV = [
     { sec: '', items: [['console', 'monitor_heart', 'Console']] },
-    { sec: 'Squadra', team: true, items: [['panoramica', 'fact_check', 'Stato'], ['persone', 'groups', 'Dipendenti'], ['attivita', 'travel_explore', 'Attività'], ['errori', 'bug_report', 'Errori'], ['notifiche', 'notifications', 'Notifiche'], ['calendari', 'event', 'Calendari'], ['altro', 'apps', 'Altro']] },
+    { sec: 'Squadra', team: true, items: [['panoramica', 'fact_check', 'Stato'], ['persone', 'groups', 'Dipendenti'], ['attivita', 'travel_explore', 'Attività'], ['chat', 'forum', 'Chat e note'], ['errori', 'bug_report', 'Errori'], ['notifiche', 'notifications', 'Notifiche'], ['calendari', 'event', 'Calendari'], ['altro', 'apps', 'Altro']] },
     { sec: 'Generale', items: [['account', 'manage_accounts', 'Account e password'], ['impostazioni', 'settings', 'Impostazioni']] }
 ];
 // pagine raggiungibili da "Altro" (squadra) e da Account / Impostazioni

@@ -1,8 +1,8 @@
 // Portale Admin 118: funziona anche installato sul telefono.
 // Prima la rete (dati e pagine sempre freschi), la copia salvata solo se la rete manca.
 // Tocca SOLO le sue cache (prefisso "portale-admin-"): le altre app sullo stesso sito hanno le loro.
-const CACHE = 'portale-admin-v4';
-const SHELL = ['./', 'index.html', 'css/portale.css', 'js/config.js', 'js/core.js', 'js/data.js', 'js/checks.js', 'js/pages.js', 'js/comuni.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'portale-admin-v5';
+const SHELL = ['./', 'index.html', 'css/portale.css', 'js/config.js', 'js/core.js', 'js/data.js', 'js/checks.js', 'js/pages.js', 'js/attivita.js', 'js/chat.js', 'js/comuni.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('portale-admin-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
