@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block">
-<link rel="stylesheet" href="css/portale.css?v=3">
+<link rel="stylesheet" href="css/portale.css?v=4">
 </head>
 <body>
 <!-- accesso -->
@@ -26,7 +26,7 @@
         <div class="gate-logo"><img src="icon-192.png" alt=""></div>
         <h1>Portale Admin 118</h1>
         <p>Console tecnica delle app Autisti e Infermieri</p>
-        <label class="gate-in"><span class="mi">lock</span><input id="gate-pw" type="password" placeholder="Password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Password"></label>
+        <label class="gate-in"><span class="mi">lock</span><input id="gate-pw" type="password" placeholder="Password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Password"><button type="button" class="gate-eye" aria-label="Mostra la password" onclick="const i=document.getElementById('gate-pw'),v=i.type==='password';i.type=v?'text':'password';this.firstChild.textContent=v?'visibility_off':'visibility';this.setAttribute('aria-label',v?'Nascondi la password':'Mostra la password');i.focus()"><span class="mi">visibility</span></button></label>
         <div id="gate-err" class="gate-err" role="alert"></div>
         <button class="btn primary big" type="submit">Entra<span class="mi">arrow_forward</span></button>
     </form>
