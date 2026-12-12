@@ -314,3 +314,11 @@ pre { background: var(--surface-2); border: 1px solid var(--line-2); border-radi
 .sw span { position: absolute; inset: 0; background: #cbd5e1; border-radius: 22px; cursor: pointer; transition: .15s; }
 .sw span::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .15s; }
 .sw input:checked + span { background: #16a34a; } .sw input:checked + span::before { transform: translateX(16px); }
+
+.bb-h { display: flex; width: 100%; align-items: center; gap: 4px; border: 0; background: transparent; padding: 2px 0; font: inherit; font-size: 13.5px; font-weight: 700; color: inherit; text-align: left; cursor: pointer; }
+.bb-h > span:first-child { flex: 1; min-width: 0; } .bb-h .material-icons-round, .bb-h .msym, .bb-h i { font-size: 18px; opacity: .6; }
+.bb-full { font-size: 13px; line-height: 1.4; margin-top: 4px; }
+.bb-mv { display: flex; gap: 6px; margin-top: 8px; } .bb-mv button { display: flex; align-items: center; gap: 2px; border: 0; background: var(--bg-2, #f1f5f9); color: inherit; font: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 7px; cursor: pointer; } .bb-mv button:disabled { opacity: .3; }
+.bb-dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; } .bb-dot.ok { background: #22c55e; }
+.bb-row:not(.open) { align-items: center; padding: 6px 9px; }
+.bb-act { flex-direction: row; }
