@@ -179,12 +179,7 @@ function page_richieste() {
         ${note('Le richieste si approvano dall’Area coordinatore dell’app: qui le controlli e vedi quelle ferme da troppo tempo.')}`;
 }
 
-// ── Registro modifiche ──
-function page_registro() {
-    const k = PA.team, D = PA.data[k]; if(!D) return loading();
-    const days = D.logs.filter(d => d.entries.length);
-    return days.length ? days.map(d => card(dayLbl(new Date(d.date + 'T12:00').getTime()), 'today', `<ul class="tl">${d.entries.sort((a, b) => ms(b.t) - ms(a.t)).map(e => { const it = e.items || []; return `<li><i>${ico('edit')}</i><time>${new Date(ms(e.t)).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</time><div><b>${esc(String(e.who || 'Qualcuno'))}</b> ha salvato ${it.length} ${it.length === 1 ? 'modifica' : 'modifiche'}</div><small>${esc(e.note || it.slice(0, 6).map(x => String(x.key || '').replace('__', ' ').replace('@', ' ') + (x.to !== undefined ? ' → ' + x.to : '')).join(', '))}</small></li>`; }).join('')}</ul>`)).join('') : empty('history', 'Nessuna modifica ai turni negli ultimi 7 giorni');
-}
+// ── Registro modifiche: ora in js/modifiche.js (pagina "Modifiche ai turni") ──
 
 // ── Copie ──
 function page_copie() {
