@@ -122,7 +122,7 @@ const NAV = [
     { sec: 'Generale', items: [['account', 'manage_accounts', 'Account e password'], ['impostazioni', 'settings', 'Impostazioni']] }
 ];
 // pagine raggiungibili da "Altro" (squadra) e da Account / Impostazioni
-const MORE_TEAM = [['bibbia', 'menu_book', 'Bibbia e automatiche', 'Necessità oro/argento/bronzo e richieste automatiche'], ['accessi', 'insights', 'Accessi in tempo reale', 'Chi è online e cosa guarda'], ['motore', 'smart_toy', 'Motore', 'Il servizio che manda notifiche e aggiorna i calendari'], ['richieste', 'inbox', 'Richieste', 'Cambi, ferie e permessi dal portale'], ['copie', 'backup', 'Copie di sicurezza', 'Le copie dei turni'], ['consumi', 'data_usage', 'Consumi Firebase', 'Letture e scritture al giorno'], ['nomi', 'how_to_reg', 'Nomi occupati', 'Libera un nome in “Chi sei?”']];
+const MORE_TEAM = [['bibbia', 'menu_book', 'Bibbia e automatiche', 'Necessità oro/argento/bronzo e richieste automatiche'], ['derby', 'sports_esports', 'Derby del 118', 'Gioco acceso o spento, chi è in turno'], ['accessi', 'insights', 'Accessi in tempo reale', 'Chi è online e cosa guarda'], ['motore', 'smart_toy', 'Motore', 'Il servizio che manda notifiche e aggiorna i calendari'], ['richieste', 'inbox', 'Richieste', 'Cambi, ferie e permessi dal portale'], ['copie', 'backup', 'Copie di sicurezza', 'Le copie dei turni'], ['consumi', 'data_usage', 'Consumi Firebase', 'Letture e scritture al giorno'], ['nomi', 'how_to_reg', 'Nomi occupati', 'Libera un nome in “Chi sei?”']];
 const MORE_OTHER = [['telefoni', 'devices', 'Telefoni collegati'], ['diario', 'receipt_long', 'Registro del portale'], ['allarmi', 'notifications_active', 'Cose da guardare']];
 const PAGE_TITLES = {};
 NAV.forEach(s => s.items.forEach(i => PAGE_TITLES[i[0]] = i[2]));
