@@ -355,3 +355,15 @@ pre { background: var(--surface-2); border: 1px solid var(--line-2); border-radi
     .mr { grid-template-columns: 1fr auto; } .mr-ch { grid-column: 1 / -1; }
     .mod-h time { font-size: 16px; min-width: 44px; }
 }
+
+/* Giochi: salvadanai e registro del Derby (js/derby.js, 20/12/2026) */
+.dz-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.dz-kpi > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.dz-kpi b { display: block; font-size: 19px; font-weight: 800; } .dz-kpi small { color: var(--text-3); font-size: 11.5px; }
+.dz-row { cursor: pointer; } .dz-row:hover, .dz-row.open { background: var(--surface-2); }
+.dz-det { padding: 4px 10px 12px 18px; border-bottom: 1px solid var(--line-2); background: var(--surface-2); }
+.dz-day { margin-top: 10px; } .dz-day > b { display: block; font-size: 13px; text-transform: capitalize; } .dz-day > small { display: block; color: var(--text-3); font-size: 11.5px; margin-bottom: 4px; }
+.dz-ev { display: grid; grid-template-columns: 46px 1fr; gap: 8px; font-size: 12.5px; padding: 2px 0; } .dz-ev > span:first-child { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.dz-sv .tr { grid-template-columns: 1.4fr .6fr .7fr 1.6fr; }
+.dz-c { font-size: 17px; } .dz-btns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 700px) { .dz-sv .tr, .dz-att .tr { grid-template-columns: 1fr 1fr; } .dz-sv .tr.th span:nth-child(n+3), .dz-att .tr.th span:nth-child(n+3) { display: none; } .dz-btns { grid-column: 1 / -1; justify-content: flex-start; } }
