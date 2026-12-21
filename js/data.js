@@ -124,7 +124,7 @@ async function loadAccounts() {
 const ACCT_PH_DAYS = 30, ACCT_PH_MAX = 2;
 function acctPhones(t, n) { const out = PA.acct && PA.acct[t] && PA.acct[t][n] && PA.acct[t][n].out || {}; return ((PA.acctDevs || {})[t + '|' + n] || []).filter(d => !out[d.uid] && d.at && Date.now() - d.at <= ACCT_PH_DAYS * 864e5); }
 const acctPhoneTone = c => c > ACCT_PH_MAX + 1 ? 'err' : c > ACCT_PH_MAX ? 'warn' : c ? 'ok' : 'muted';
-const ACCT_PH_FREE = ['COORDINATORE', 'TESTER', 'TEST', 'CENTRALE 118 1', 'CENTRALE 118 2', 'GUARDIOLA', 'PRONTO SOCCORSO'];
+const ACCT_PH_FREE = ['COORDINATORE', 'TESTER', 'TEST', 'BARBIERI', 'CENTRALE 118 1', 'CENTRALE 118 2', 'GUARDIOLA', 'PRONTO SOCCORSO'];
 const acctMap = t => { const m = PA.acct && PA.acct[t]; return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; };
 const acctRec = (t, n) => { const r = acctMap(t)[n]; return r && typeof r === 'object' ? r : {}; };
 function acctNames(t) {
