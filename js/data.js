@@ -118,6 +118,13 @@ async function loadAccounts() {
     Object.values(out).forEach(l => l.sort((a, b) => b.at - a.at));
     PA.acctDevs = out;
 }
+// 21/12/2026 (Mat): quanti telefoni entrano con quel nome. Contano quelli usati negli ultimi ACCT_PH_DAYS giorni
+// (i familiari a parte, col loro codice). Ogni app installata o browser diverso è un "telefono": prova e ufficiale
+// sullo stesso telefono contano 2.
+const ACCT_PH_DAYS = 30, ACCT_PH_MAX = 2;
+function acctPhones(t, n) { const out = PA.acct && PA.acct[t] && PA.acct[t][n] && PA.acct[t][n].out || {}; return ((PA.acctDevs || {})[t + '|' + n] || []).filter(d => !out[d.uid] && d.at && Date.now() - d.at <= ACCT_PH_DAYS * 864e5); }
+const acctPhoneTone = c => c > ACCT_PH_MAX + 1 ? 'err' : c > ACCT_PH_MAX ? 'warn' : c ? 'ok' : 'muted';
+const ACCT_PH_FREE = ['COORDINATORE', 'TESTER', 'TEST', 'CENTRALE 118 1', 'CENTRALE 118 2', 'GUARDIOLA', 'PRONTO SOCCORSO'];
 const acctMap = t => { const m = PA.acct && PA.acct[t]; return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; };
 const acctRec = (t, n) => { const r = acctMap(t)[n]; return r && typeof r === 'object' ? r : {}; };
 function acctNames(t) {
