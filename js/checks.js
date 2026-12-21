@@ -103,8 +103,8 @@ function checksOf(k) {
 
     // 10. account e telefoni
     if(PA.acct) { const nm = acctNames(k), prov = nm.filter(n => !acctRec(k, n).h), blk = nm.filter(n => acctRec(k, n).blocked);
-        const multi = nm.filter(n => (PA.acctDevs[k + '|' + n] || []).length > 3);
-        add('account', 'manage_accounts', 'Account e telefoni', multi.length ? 'warn' : 'ok', nm.length - prov.length + '/' + nm.length + ' con password scelta' + (blk.length ? ' · ' + blk.length + ' bloccati' : '') + (multi.length ? ' · ' + multi.length + ' con più di 3 telefoni' : ''), 'account'); }
+        const multi = nm.filter(n => !ACCT_PH_FREE.includes(n) && acctPhones(k, n).length > ACCT_PH_MAX);
+        add('account', 'manage_accounts', 'Account e telefoni', multi.length ? 'warn' : 'ok', nm.length - prov.length + '/' + nm.length + ' con password scelta' + (blk.length ? ' · ' + blk.length + ' bloccati' : '') + (multi.length ? ' · ' + multi.length + ' con più di ' + ACCT_PH_MAX + ' telefoni' : ''), 'account'); }
     return out;
 }
 const TONE_RANK = { err: 4, warn: 3, wait: 2, info: 1, ok: 0 };
