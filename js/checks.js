@@ -4,6 +4,7 @@
 // errori dei telefoni raggruppati (stesso raggruppamento dell'area admin delle app: i "risolto" valgono in tutte e due)
 const NET_RX = /Could not reach Cloud Firestore backend|client is offline|operate in offline mode|Failed to fetch|NetworkError|Load failed|net::ERR|ERR_INTERNET_DISCONNECTED|\bunavailable\b/i;
 const INFO_RX = [
+    [/ResizeObserver loop/i, 'Avviso innocuo del browser mentre ridisegna una tabella (nessun effetto sull’app)'],
     [/Failed to obtain primary lease/i, 'Firebase: l’app era aperta in più schede sullo stesso dispositivo (normale, nessun effetto sui dati)'],
     [/update time that is in the future/i, 'Firebase: l’orologio del dispositivo non è sincronizzato (nessun effetto sui turni)'],
     [/^Script error\.?$/i, 'Errore in uno script esterno (estensione del browser o libreria), senza dettagli: di solito non riguarda l’app']
