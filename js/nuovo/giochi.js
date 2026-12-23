@@ -7,7 +7,6 @@ const TK = { A: 'aut', I: 'inf' };
 const gRe = () => { if(G_PAGES.includes(PA.page) || PA.page === 'console' || PA.person) rerender(); };
 PA.dz.per = 7; PA.gView = 'persone'; PA.gGame = 0; PA.gQ = '';
 derbyLoad = async function() { PA.derby = { loading: true }; try { const s = await (await DERBY_REF()).get(); PA.derby = { doc: s.exists ? s.data() : {} }; } catch(e) { PA.derby = { err: e.code || e.message }; } gRe(); };
-dzSvLoad = async function(show) { PA.dz.sv = { loading: true }; if(show) rerender(); try { const q = await (await dzCol()).where('dk', '==', DZ_PFX + 'sv').get(); PA.dz.sv = { list: q.docs.map(d => Object.assign({ id: d.id }, d.data())) }; } catch(e) { PA.dz.sv = { err: e.code || e.message }; } gRe(); };
 dzAttLoad = async function(show) {
     const per = PA.dz.per; PA.dz.att = { loading: true, per }; if(show) rerender();
     try { const q = await (await dzCol()).where('dk', '>=', DZ_PFX + 'att_' + dzDay(new Date(day0(per - 1)))).where('dk', '<=', DZ_PFX + 'att_' + dzDay(new Date())).get(); if(PA.dz.per === per) PA.dz.att = { per, docs: q.docs.map(d => d.data()) }; }
@@ -61,8 +60,8 @@ function page_gaccessi() {
     ev.forEach(e => { if(e.k === 'gioco' && e.sh) sh[e.key] = (sh[e.key] || 0) + 1; if(e.k === 'fine' || e.k === 'esce') { const x = shG[e.key] = shG[e.key] || {}; x[e.g] = (x[e.g] || 0) + 1; } });
     const ps = dzPeople(PA.dz.att.docs).filter(p => show.includes(TK[p.t])), P = ps.filter(p => !q || nameKey(p.n).includes(q)), S = f => ps.reduce((s, p) => s + p[f], 0), turn = Object.values(sh).reduce((a, b) => a + b, 0);
     const list = ev.filter(e => e.k !== 'coin' && (!PA.gGame || e.g === PA.gGame) && (!q || nameKey(e.n).includes(q)));
-    const persone = P.length ? `<div class="tbl t-gp"><div class="tr th"><span>Operatore</span><span>Accessi</span><span>Tempo sul Derby</span><span>Partite</span><span>A cosa gioca</span><span>Punti</span><span>Gettoni</span><span>In turno</span></div>${P.map(p => { const o = PA.dz.open === p.k, g = Object.entries(shG[p.k] || {}).sort((a, b) => b[1] - a[1]);
-            return `<div class="tr go${o ? ' open' : ''}" onclick="dzOpen(${jsq(p.k)})"><span class="nm">${ico(o ? 'expand_less' : 'expand_more')}<span>${who(TK[p.t], p.n)} ${teamTag(TK[p.t])}<small>ultima volta ${ago(p.last)}</small></span></span><span data-l="Accessi" class="num">${p.acc}</span><span data-l="Tempo">${dzDur(p.on)}<small>${dzDur(p.ms)} in partita</small></span><span data-l="Partite" class="num">${p.gp}</span><span data-l="Gioca a" class="wide">${g.map(([n, c]) => esc(DZ_NM[n] || 'Gioco') + ' ' + c).join(', ') || '<span class="muted">solo guardato</span>'}</span><span data-l="Punti" class="num">${dzN(p.sc)}</span><span data-l="Gettoni">${p.oro} oro<small>${Math.max(0, p.coins - p.oro)} argento</small></span><span data-l="In turno">${sh[p.k] ? pill(plur(sh[p.k], 'partita', 'partite'), 'warn') : '<span class="muted">no</span>'}</span></div>${o ? `<div class="dz-det">${dzDetail(p)}</div>` : ''}`; }).join('')}</div>` : empty('sports_esports', 'Nessuno ' + gPerTxt() + '.');
+    const persone = P.length ? `<div class="tbl t-gp"><div class="tr th"><span>Operatore</span><span>Accessi</span><span>Tempo sul Derby</span><span>Partite</span><span>A cosa gioca</span><span>Punti</span><span>Gettoni spesi</span><span>In turno</span></div>${P.map(p => { const o = PA.dz.open === p.k, g = Object.entries(shG[p.k] || {}).sort((a, b) => b[1] - a[1]);
+            return `<div class="tr go${o ? ' open' : ''}" onclick="dzOpen(${jsq(p.k)})"><span class="nm">${ico(o ? 'expand_less' : 'expand_more')}<span>${who(TK[p.t], p.n)} ${teamTag(TK[p.t])}<small>ultima volta ${ago(p.last)}</small></span></span><span data-l="Accessi" class="num">${p.acc}</span><span data-l="Tempo">${dzDur(p.on)}<small>${dzDur(p.ms)} in partita</small></span><span data-l="Partite" class="num">${p.gp}</span><span data-l="Gioca a" class="wide">${g.map(([n, c]) => esc(DZ_NM[n] || 'Gioco') + ' ' + c).join(', ') || '<span class="muted">solo guardato</span>'}</span><span data-l="Punti" class="num">${dzN(p.sc)}</span><span data-l="Gettoni spesi">${p.oro} oro<small>${Math.max(0, p.coins - p.oro)} argento</small></span><span data-l="In turno">${sh[p.k] ? pill(plur(sh[p.k], 'partita', 'partite'), 'warn') : '<span class="muted">no</span>'}</span></div>${o ? `<div class="dz-det">${dzDetail(p)}</div>` : ''}`; }).join('')}</div>` : empty('sports_esports', 'Nessuno ' + gPerTxt() + '.');
     let day = ''; const tempo = list.length ? list.slice(0, 250).map(e => { const d = new Date(e.at).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }), h = d !== day ? `<h4 class="day">${d}</h4>` : ''; day = d; return h + `<div class="ev"><time>${hm(e.at)}</time><span>${who(e.tk, e.n)} ${teamTag(e.tk)}</span><span>${dzEvTxt(e)}${e.sh && e.k === 'gioco' ? ' ' + pill('in turno: ' + e.sh.toLowerCase(), 'warn') : ''}</span></div>`; }).join('') + (list.length > 250 ? '<p class="muted">Mostrate le 250 cose più recenti.</p>' : '') : empty('sports_esports', 'Niente con questi filtri.');
     return `<div class="toolbar">${gPer()}${searchBox('g', PA.gQ, 'Cerca un operatore', 'PA.gQ=this.value')}</div>
         <div class="kpis">${kpi('', ps.length, 'operatori', gPerTxt())}${kpi('', S('acc'), 'accessi al Derby', '')}${kpi('', dzDur(S('on')), 'sul Derby', dzDur(S('ms')) + ' in partita')}${kpi('', S('gp'), 'partite finite', '')}${kpi('', turn, 'partite iniziate in turno', turn && PA.derby.doc.inTurno === 'no' ? 'la regola lo vieta' : 'dai calendari turni', turn ? 'warn' : 'ok')}</div>
@@ -82,5 +81,54 @@ function page_gclassifiche() {
             return `<div class="tr"><span>${dt(x.start)} – ${dt(x.end)}</span><span>${!x.fin ? pill('azzerata prima della fine') : a === i ? 'Pareggio' : teamTag(a > i ? 'aut' : 'inf')}</span><span data-l="Punti">${dzN(a)} a ${dzN(i)}<small>autisti, infermieri</small></span><span>${x.mvp ? esc(nice(x.mvp.n)) + `<small>${dzN(x.mvp.s)} punti</small>` : '<span class="muted">—</span>'}</span></div>`; }).join('')}</div>` : empty('emoji_events', 'Nessuna sfida finita finora.')}`)}
         ${note('Per ogni gioco conta solo il punteggio più alto di ognuno nella sfida in corso.')}`;
 }
-function page_gsalva() { const w = gWait(); if(w) return w; PA.dz.team = PA.scope === 'tutti' ? '' : PA.scope === 'aut' ? 'A' : 'I'; return `<div class="no-seg">${dzPageSv()}</div>`; }
+// ── salvadanai: quanti ori ha ognuno, quanti gliene arrivano, quanti ne ha spesi ──
+// Gli ori del giorno li accredita il Derby quando la persona lo apre (conti.js, svOpen): il numero salvato
+// resta fermo finché non rientra. Qui si rifà lo stesso conto, così si vede quanti ne ha davvero adesso.
+const gDayNum = id => Math.round(new Date(+id.slice(0, 4), +id.slice(4, 6) - 1, +id.slice(6, 8)).getTime() / 864e5);
+function gWallet(o, d) {
+    const per = dzOroG(d), max = dzOroM(d), today = dzDay(new Date()), saved = typeof o.oro === 'number' ? o.oro : null, gift = d.svDono;
+    let oro = saved === null ? per : saved;
+    if(saved !== null && o.od && o.od !== today) { const n = Math.max(0, gDayNum(today) - gDayNum(o.od)); if(n) oro = Math.max(oro, Math.min(max, oro + n * per)); }
+    if(gift && gift.id && o.dono !== gift.id) oro = Math.min(999, oro + (+gift.n || 0));
+    return { oro, wait: oro - (saved || 0), today: o.day === today ? o.used || 0 : 0, full: per > 0 && oro >= max };
+}
+// gettoni inseriti dall'inizio della sfida, dal registro del Derby
+dzSvLoad = async function(show) {
+    PA.dz.sv = { loading: true }; if(show) rerender();
+    try {
+        const start = ms(((PA.derby || {}).doc || {}).start), c = await dzCol();
+        const [q, a] = await Promise.all([c.where('dk', '==', DZ_PFX + 'sv').get(), c.where('dk', '>=', DZ_PFX + 'att_' + dzDay(new Date(start || day0(14)))).where('dk', '<=', DZ_PFX + 'att_' + dzDay(new Date())).get()]);
+        const sp = {}; a.docs.forEach(x => { const r = x.data(), k = r.t + '|' + r.n, s = sp[k] || (sp[k] = { oro: 0, arg: 0, days: [] }), oro = r.oro || 0, arg = Math.max(0, (r.coins || 0) - oro); s.oro += oro; s.arg += arg; s.days.push({ id: String(r.dk).slice(-8), oro, arg }); });
+        PA.dz.sv = { start, sp, list: q.docs.map(x => Object.assign({ id: x.id }, x.data())) };
+    } catch(e) { PA.dz.sv = { err: e.code || e.message }; } gRe();
+};
+const gSpent = p => PA.dz.sv.sp[p.t + '|' + p.n] || { oro: 0, arg: 0, days: [] };
+// scrive il totale giusto e segna gli ori di oggi come già arrivati: altrimenti il Derby li sommerebbe di nuovo
+dzCoins = async function(id, delta, set) {
+    const L = PA.dz.sv && PA.dz.sv.list, p = L && L.find(x => x.id === id), d = PA.derby.doc || {}; if(!p) return;
+    let to = null;
+    if(set) { const t = prompt('Quanti gettoni d’ORO deve avere ' + dzNice(p.n) + '?', gWallet(p, d).oro); if(t === null) return; to = Math.round(+t); if(!t.trim() || !(to >= 0 && to <= 999)) { toast('Da 0 a 999', true); return; } }
+    try {
+        const c = await dzCol(), ref = c.doc(id), up = await c.firestore.runTransaction(async tx => {
+            const s = await tx.get(ref), o = s.exists ? s.data() : {}, w = { oro: Math.max(0, Math.min(999, to === null ? gWallet(o, d).oro + delta : to)), od: dzDay(new Date()), at: Date.now() };
+            if(d.svDono && d.svDono.id) w.dono = d.svDono.id;
+            tx.set(ref, w, { merge: true }); return Object.assign({}, o, w);
+        });
+        Object.assign(p, up); audit('Giochi: salvadanaio ' + p.n + ' portato a ' + up.oro + ' ori'); toast(dzNice(p.n) + ': ' + plur(up.oro, 'oro', 'ori')); rerender();
+    } catch(e) { toast('Non salvato: ' + (e.code || e.message), true); dzSvLoad(true); }
+};
+function page_gsalva() {
+    const w = gWait(); if(w) return w;
+    const S = PA.dz.sv; if(!S) dzSvLoad(); if(!S || S.loading) return loading('Apro i salvadanai…'); if(S.err) return empty('error', 'Non riesco a leggere: ' + esc(S.err), 'err');
+    const d = PA.derby.doc, per = dzOroG(d), max = dzOroM(d), show = ks(), from = new Date(S.start || day0(14)).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+    const L = S.list.filter(p => show.includes(TK[p.t])).map(p => ({ p, w: gWallet(p, d), s: gSpent(p) })).sort((a, b) => b.w.oro - a.w.oro || String(a.p.n).localeCompare(b.p.n)), sum = f => L.reduce((t, x) => t + f(x), 0);
+    const row = ({ p, w, s }) => { const k = 'sv' + p.id, o = PA.dz.open === k;
+        return `<div class="tr go${o ? ' open' : ''}" onclick="dzOpen(${jsq(k)})"><span class="nm">${ico(o ? 'expand_less' : 'expand_more')}<span>${who(TK[p.t], p.n)} ${teamTag(TK[p.t])}</span></span>
+            <span data-l="Ha adesso"><b class="dz-c">${w.oro}</b>${w.full ? ' ' + pill('pieno', 'warn') : ''}${w.wait > 0 ? `<small>di cui ${w.wait} appena apre il Derby</small>` : ''}</span><span data-l="Riceve al giorno" class="num">${per ? '+' + per : '0'}</span><span data-l="Spesi oggi" class="num">${w.today}</span><span data-l="Spesi nella sfida" class="num">${s.oro}</span>
+            <span class="dz-btns" onclick="event.stopPropagation()"><button class="btn sm" aria-label="Togli un oro" onclick="dzCoins(${jsq(p.id)},-1)">−1</button><button class="btn sm" aria-label="Aggiungi un oro" onclick="dzCoins(${jsq(p.id)},1)">+1</button><button class="btn sm" onclick="dzCoins(${jsq(p.id)},0,true)">Cambia</button></span></div>${o ? `<div class="dz-det">${s.days.length ? s.days.slice().sort((a, b) => b.id.localeCompare(a.id)).map(x => `<div class="sv-d"><span>${new Date(+x.id.slice(0, 4), +x.id.slice(4, 6) - 1, +x.id.slice(6)).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}</span><span>${x.oro} d’oro, ${x.arg} d’argento</span></div>`).join('') : '<p class="muted">In questa sfida non ha ancora usato gettoni.</p>'}</div>` : ''}`; };
+    return `<div class="kpis">${kpi('', per ? '+' + per : 'spento', 'ori al giorno a testa', per ? 'si accumulano fino a ' + max : '')}${kpi('', sum(x => x.w.oro), 'ori disponibili adesso', plur(L.length, 'operatore', 'operatori'))}${kpi('', sum(x => x.w.today), 'ori spesi oggi', '')}${kpi('', sum(x => x.s.oro), 'ori spesi nella sfida', 'dal ' + from)}</div>
+        ${card('Gettoni d’oro di ognuno', '', `<div class="toolbar"><button class="btn" onclick="dzGift()">Regala ori a tutti</button><button class="btn ghost" onclick="go('gregole')">Cambia gli ori al giorno</button><button class="btn ghost" onclick="derbyLoad();dzSvLoad(true)">Rileggi</button></div>
+            ${L.length ? `<div class="tbl t-sv"><div class="tr th"><span>Operatore</span><span>Ha adesso</span><span>Riceve al giorno</span><span>Spesi oggi</span><span>Spesi nella sfida</span><span></span></div>${L.map(row).join('')}</div>` : empty('savings', 'Ancora nessun salvadanaio: nasce quando qualcuno apre il Derby.')}`)}
+        ${note(`${per ? `Ogni operatore riceve ${plur(per, 'oro', 'ori')} al giorno. Arrivano quando apre il Derby, insieme a quelli dei giorni in cui non è entrato.` : 'Gli ori sono spenti: nessuno ne riceve.'} «Spesi» vuol dire messi nella console. L’argento è illimitato: tocca una riga per vedere oro e argento giorno per giorno. Chi non ha mai aperto il Derby non è in elenco.`)}`;
+}
 function page_gregole() { const w = gWait(); return w || dzPageRules(); }
