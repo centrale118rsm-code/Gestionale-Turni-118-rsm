@@ -1,0 +1,160 @@
+// ═══ PORTALE NUOVO (nuovo.html, 23/12/2026) · menu, squadra, ricerca ══════════
+// Usa gli stessi file di index.html per i dati e le azioni (config, core, data, checks, bibbia,
+// modifiche, derby) e qui ne sostituisce menu, intestazione e pagine: le funzioni con lo stesso
+// nome scritte dopo vincono su quelle di prima.
+'use strict';
+
+// colori delle squadre: non usano rosso, giallo e verde, che qui vogliono dire solo problema / attenzione / ok
+TEAMS.aut.color = '#2a63d4'; TEAMS.inf.color = '#c2417f';
+// il portale nuovo parte dalle app UFFICIALI e ricorda la sua scelta a parte
+PA.mode = lsGet('pa_mode_nuovo', { aut: 'ufficiale', inf: 'ufficiale' });
+PA.scope = lsGet('pa_scope', 'tutti');                       // 'tutti' | 'aut' | 'inf'
+
+// ── menu: categoria › pagine. s: 'A' = si può vedere Tutti, 'O' = una squadra alla volta, '' = non dipende dalla squadra ──
+const MENU = [
+    { id: 'home', ic: 'space_dashboard', l: 'Panoramica', p: [['console', 'Panoramica', '']] },
+    { id: 'accessi', ic: 'login', l: 'Accessi', p: [['accessi', 'Chi entra', 'A'], ['anomalie', 'Anomalie', 'A'], ['attivita', 'Cosa fanno nell’app', 'A']] },
+    { id: 'operatori', ic: 'groups', l: 'Operatori', p: [['persone', 'Elenco e schede', 'A'], ['account', 'Password e blocchi', 'A'], ['telefoni', 'Telefoni collegati', 'A'], ['nomi', 'Nomi occupati', 'A']] },
+    { id: 'turni', ic: 'calendar_month', l: 'Turni', p: [['registro', 'Modifiche ai turni', 'A'], ['richieste', 'Richieste', 'A'], ['bibbia', 'Bibbia e automatiche', 'O'], ['calendari', 'Calendari Google', 'A'], ['copie', 'Copie di sicurezza', 'A']] },
+    { id: 'giochi', ic: 'sports_esports', l: 'Giochi', p: [['derby', 'Sfida in corso', ''], ['gaccessi', 'Chi gioca e cosa fa', 'A'], ['gclassifiche', 'Classifiche e coppe', 'A'], ['gsalva', 'Salvadanai', 'A'], ['gregole', 'Regole dei giochi', ''], ['ruota', 'Ruota della sfiga', 'A']] },
+    { id: 'sistema', ic: 'monitor_heart', l: 'Sistema', p: [['panoramica', 'Stato delle app', 'A'], ['errori', 'Errori', 'A'], ['notifiche', 'Notifiche', 'A'], ['motore', 'Motore', 'A'], ['consumi', 'Consumi Firebase', 'A'], ['diario', 'Registro del portale', ''], ['impostazioni', 'Impostazioni', '']] }
+];
+const MPAGE = {};
+MENU.forEach(c => c.p.forEach(([id, l, s]) => { MPAGE[id] = { id, l, s, cat: c }; PAGE_TITLES[id] = l; }));
+const curPage = () => MPAGE[PA.page] || MPAGE.console;
+
+// squadre da mostrare nella pagina aperta
+function ks() { const s = curPage().s; return s === 'O' ? [PA.team] : PA.scope === 'tutti' ? ['aut', 'inf'] : [PA.scope]; }
+function withTeam(k, fn) { const p = PA.team; PA.team = k; try { return fn(k); } finally { PA.team = p; } }
+const teamTag = k => `<span class="tt" style="--tc:${TEAMS[k].color}">${esc(TEAMS[k].name)}</span>`;
+const teamHead = k => `<h2 class="team-h" style="--tc:${TEAMS[k].color}">${esc(TEAMS[k].name)}</h2>`;
+const multi = fn => ks().map(k => (ks().length > 1 ? teamHead(k) : '') + withTeam(k, fn)).join('');
+function setScope(v) { PA.scope = v; lsSet('pa_scope', v); if(TEAMS[v]) { PA.team = v; lsSet('pa_team', v); } PA.person = null; renderNav(); renderPage(); }
+function setTeam(k) { setScope(k); go('panoramica'); }
+function setModeAll(m) { ['aut', 'inf'].forEach(k => { PA.mode[k] = m; PA.data[k] = null; PA.gh[k] = null; ICS[k] = null; PA.wheel[k] = null; }); lsSet('pa_mode_nuovo', PA.mode); audit('Portale nuovo: app controllate → ' + m); renderNav(); renderPage(); refreshAll(true); }
+const modeAll = () => PA.mode.aut === PA.mode.inf ? PA.mode.aut : 'mista';
+
+// ── menu a sinistra (PC), barra in basso e foglio (telefono) ──
+function renderNav() {
+    const cur = curPage();
+    $('#nav').innerHTML = MENU.map(c => { const on = c === cur.cat, one = c.p.length === 1;
+        return `<div class="ncat${on ? ' on' : ''}"><button class="ncat-b" ${one ? '' : `aria-expanded="${on}"`} onclick="go('${c.p[0][0]}')">${ico(c.ic)}<span>${c.l}</span><em class="nb" data-nb="${c.id}"></em></button>
+            ${on && !one ? `<div class="nsub">${c.p.map(([id, l]) => `<button class="nsub-b${id === cur.id ? ' on' : ''}" ${id === cur.id ? 'aria-current="page"' : ''} onclick="go('${id}')"><span>${l}</span><em class="nb" data-nb="p-${id}"></em></button>`).join('')}</div>` : ''}</div>`; }).join('');
+    $('#bottom').innerHTML = ['home', 'accessi', 'operatori', 'giochi'].map(id => MENU.find(c => c.id === id)).map(c => `<button class="${c === cur.cat ? 'on' : ''}" onclick="go('${c.p[0][0]}')">${ico(c.ic)}<span>${c.l}</span><em class="nb" data-nb="${c.id}"></em></button>`).join('')
+        + `<button class="${['turni', 'sistema'].includes(cur.cat.id) ? 'on' : ''}" onclick="sheetOpen()">${ico('menu')}<span>Menu</span><em class="nb" data-nb="altro"></em></button>`;
+    updateBadges();
+}
+function sheetOpen() {
+    const s = $('#sheet'); s.innerHTML = `<div class="sheet-in" role="dialog" aria-modal="true" aria-label="Menu"><header><b>Menu</b><button class="icon-btn" onclick="sheetClose()" aria-label="Chiudi">${ico('close')}</button></header>
+        ${MENU.map(c => `<section><h3>${ico(c.ic)}${c.l}</h3><div>${c.p.map(([id, l]) => `<button class="${id === PA.page ? 'on' : ''}" onclick="go('${id}')">${l}<em class="nb" data-nb="p-${id}"></em></button>`).join('')}</div></section>`).join('')}</div>`;
+    s.classList.add('open'); updateBadges();
+}
+function sheetClose() { $('#sheet').classList.remove('open'); }
+
+// numeri nel menu: Accessi = anomalie da vedere, Sistema = controlli gialli e rossi
+function updateBadges() {
+    const n = {}, put = (id, c, err) => { if(!c) return; const x = n[id] = n[id] || { c: 0, err: false }; x.c += c; x.err = x.err || err; };
+    ['aut', 'inf'].forEach(k => {
+        if(!PA.data[k]) return;
+        const an = anomNew(k); put('p-anomalie', an.length, an.some(a => a.sev === 'err')); put('accessi', an.length, an.some(a => a.sev === 'err'));
+        checksOf(k).filter(c => c.tone === 'err' || c.tone === 'warn').forEach(c => { const pg = MPAGE[c.page] ? c.page : 'panoramica', cat = MPAGE[pg].cat.id, e = c.tone === 'err';
+            put('p-' + pg, 1, e); put(cat, 1, e); if(cat === 'turni' || cat === 'sistema') put('altro', 1, e); });
+    });
+    document.querySelectorAll('[data-nb]').forEach(b => { const x = n[b.dataset.nb]; b.textContent = x ? x.c : ''; b.className = 'nb' + (x ? x.err ? ' err' : ' warn' : ''); });
+}
+
+// ── pagina ──
+function go(id, opt) {
+    if(!MPAGE[id]) id = 'console';
+    const same = id === PA.page && !(opt && opt.person);
+    PA.page = id; PA.person = opt && opt.person || null;
+    if(opt && opt.team) { PA.team = opt.team; lsSet('pa_team', opt.team); if(!opt.person && PA.scope !== 'tutti') { PA.scope = opt.team; lsSet('pa_scope', opt.team); } }
+    PA.ptab = 'riepilogo'; sheetClose(); findClose(); renderNav(); renderPage(); if(!same) window.scrollTo(0, 0);
+    try { history.replaceState(null, '', '#' + id + (MPAGE[id].s ? '/' + PA.team : '')); } catch(e) {}
+}
+function renderPage() {
+    const P = curPage(), id = P.id, box = $('#content');
+    // scrivere in un campo di ricerca non deve far perdere il cursore quando la pagina si ridisegna
+    const a = document.activeElement, keep = a && a.dataset && a.dataset.f ? { f: a.dataset.f, s: a.selectionStart, e: a.selectionEnd } : null;
+    $('#page-cat').textContent = P.cat.p.length > 1 ? P.cat.l : '';
+    $('#page-title').textContent = PA.person ? 'Scheda operatore' : P.l;
+    const seg = P.s === 'O' ? [['aut', TEAMS.aut.name], ['inf', TEAMS.inf.name]] : P.s ? [['tutti', 'Tutti'], ['aut', TEAMS.aut.name], ['inf', TEAMS.inf.name]] : [];
+    const on = P.s === 'O' ? PA.team : PA.scope, m = modeAll();
+    $('#page-sub').innerHTML = (seg.length && !PA.person ? `<div class="seg" role="group" aria-label="Squadra">${seg.map(([v, l]) => `<button class="${on === v ? 'on' : ''}" aria-pressed="${on === v}" onclick="setScope('${v}')">${l}</button>`).join('')}</div>` : '')
+        + (P.cat.id === 'giochi' && id !== 'ruota' ? '' : `<button class="mode ${m}" onclick="go('impostazioni')" title="Si cambia in Impostazioni">${m === 'ufficiale' ? 'App ufficiali' : m === 'prova' ? 'App di prova' : 'App miste'}</button>`);
+    $('#tabs').innerHTML = P.cat.p.length > 1 ? P.cat.p.map(([x, l]) => `<button class="${x === id ? 'on' : ''}" ${x === id ? 'aria-current="page"' : ''} onclick="go('${x}')">${l}<em class="nb" data-nb="p-${x}"></em></button>`).join('') : '';
+    const fn = window['page_' + id];
+    try { box.innerHTML = fn ? fn() : ''; } catch(e) { console.error(e); box.innerHTML = empty('error', 'Questa pagina ha avuto un problema: ' + esc(e.message), 'err'); }
+    if(keep) { const i = box.querySelector(`[data-f="${keep.f}"]`); if(i) { i.focus(); try { i.setSelectionRange(keep.s, keep.e); } catch(e) {} } }
+    const t = $('#tabs .on'); if(t && t.offsetParent && id !== PA._tab) { PA._tab = id; $('#tabs').scrollLeft = t.offsetLeft - 40; }
+    updateBadges();
+}
+function rerender() { renderPage(); }
+
+// ── pezzi di pagina ──
+const nice = n => String(n || '').toLowerCase().replace(/(^|[\s'’.])\S/g, c => c.toUpperCase());
+const hm = t => t ? new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '—';
+const plur = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+const day0 = (back = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - back); return d.getTime(); };
+const segBtns = (cur, opts, js) => `<div class="seg">${opts.map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" aria-pressed="${cur === v}" onclick="${js.replace('$', typeof v === 'number' ? v : `'${v}'`)}">${l}</button>`).join('')}</div>`;
+const searchBox = (f, val, ph, js) => `<label class="search">${ico('search')}<input type="search" data-f="${f}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" value="${esc(val)}" oninput="${js};rerender()"></label>`;
+const avatar = (k, n, on, big) => `<span class="av${on ? ' on' : ''}${big ? ' big' : ''}" style="--tc:${TEAMS[k].color}">${esc(initials(n))}</span>`;
+// nome che porta alla scheda (solo per chi è davvero un operatore)
+const who = (k, n) => peopleOf(k).some(x => nameKey(x) === nameKey(n)) ? `<button class="lnk" onclick="event.stopPropagation();go('persone',{team:'${k}',person:${jsq(n)}})">${esc(nice(n))}</button>` : `<b>${esc(nice(n || 'Non identificato'))}</b>`;
+const legend = items => `<div class="lg">${items.map(([c, l]) => `<span><i style="background:${c}"></i>${esc(l)}</span>`).join('')}</div>`;
+// colonne impilate per squadra: rows = [{ l, aut, inf, tip }]
+function teamCols(rows, unit) {
+    const show = ks(), tot = r => show.reduce((s, k) => s + (r[k] || 0), 0), mx = Math.max(1, ...rows.map(tot)), top = rows.reduce((b, r) => tot(r) > tot(b) ? r : b, rows[0]);
+    return `<div class="cols" style="--n:${rows.length}">${rows.map((r, i) => `<div class="col" tabindex="0" data-tip="${esc(r.tip || r.l)}: ${show.map(k => (r[k] || 0) + ' ' + TEAMS[k].name.toLowerCase()).join(', ')}">
+        <b>${r === top && tot(r) ? tot(r) : ''}</b><div class="stk" style="height:${tot(r) / mx * 100}%">${show.filter(k => r[k]).map(k => `<i style="flex:${r[k]};background:${TEAMS[k].color}"></i>`).join('')}</div><span>${rows.length > 14 && i % 3 ? '' : esc(r.l)}</span></div>`).join('')}</div>${show.length > 1 ? legend(show.map(k => [TEAMS[k].color, TEAMS[k].name])) : ''}<span class="sr">${esc(unit)}</span>`;
+}
+// suggerimento al passaggio del mouse o al tocco
+['mouseover', 'focusin'].forEach(ev => document.addEventListener(ev, e => { const t = e.target.closest && e.target.closest('[data-tip]'), b = $('#tip'); if(!b) return; if(!t) { b.className = ''; return; }
+    b.textContent = t.dataset.tip; b.className = 'on'; const r = t.getBoundingClientRect(), w = b.offsetWidth; b.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; b.style.top = Math.max(8, r.top - b.offsetHeight - 6) + 'px'; }));
+document.addEventListener('scroll', () => { const b = $('#tip'); if(b) b.className = ''; }, true);
+
+// ── cerca operatore o pagina (Ctrl+K) ──
+let findI = 0;
+function findOpen() { const f = $('#finder'); f.innerHTML = `<div class="find-in" role="dialog" aria-modal="true" aria-label="Cerca"><label>${ico('search')}<input id="find-q" type="search" placeholder="Scrivi un cognome o una pagina" autocomplete="off" oninput="findI=0;findDraw()" onkeydown="findKey(event)"></label><div id="find-r"></div></div>`; f.classList.add('open'); findI = 0; findDraw(); $('#find-q').focus(); }
+function findClose() { const f = $('#finder'); if(f) f.classList.remove('open'); }
+function findList() {
+    const q = nameKey($('#find-q').value), has = s => nameKey(s).includes(q);
+    const ppl = ['aut', 'inf'].flatMap(k => peopleOf(k).filter(n => q && has(n)).map(n => ({ k, n }))).slice(0, 8);
+    const pg = Object.values(MPAGE).filter(p => !q || has(p.l) || has(p.cat.l)).slice(0, q ? 8 : 30);
+    return ppl.map(x => ({ js: `go('persone',{team:'${x.k}',person:${jsq(x.n)}})`, h: avatar(x.k, x.n) + `<b>${esc(nice(x.n))}</b><small>${TEAMS[x.k].name}</small>` })).concat(pg.map(p => ({ js: `go('${p.id}')`, h: ico(p.cat.ic) + `<b>${p.l}</b><small>${p.cat.l}</small>` })));
+}
+function findDraw() { const l = findList(); $('#find-r').innerHTML = l.length ? l.map((x, i) => `<button class="${i === findI ? 'on' : ''}" onclick="${x.js}">${x.h}</button>`).join('') : '<p>Niente con questo nome.</p>'; const o = $('#find-r .on'); if(o) o.scrollIntoView({ block: 'nearest' }); }
+function findKey(e) { const n = findList().length; if(e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); findI = (findI + (e.key === 'ArrowDown' ? 1 : n - 1)) % Math.max(1, n); findDraw(); } else if(e.key === 'Enter') { e.preventDefault(); const b = $('#find-r .on'); if(b) b.click(); } }
+document.addEventListener('keydown', e => { if(document.documentElement.classList.contains('locked')) return; if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); findOpen(); } if(e.key === 'Escape') { findClose(); sheetClose(); } });
+
+// ── dati: le aperture della prova non si mescolano con quelle dell'app ufficiale (gli infermieri le salvano insieme) ──
+const loadTeamBase = loadTeam;
+loadTeam = async function(k, light) {
+    const r = await loadTeamBase(k, light), D = PA.data[k], not = PA.mode[k] === 'prova' ? 'ufficiale' : 'prova';
+    if(D && D.real) D.real = D.real.filter(s => s.app !== not);
+    return r;
+};
+// calendari: come loadIcs, ma tiene anche i turni passati (per sapere chi era in turno a una certa ora)
+loadIcs = async function(k) {
+    const C = T(k), g = PA.gh[k]; if(!g || !g.calFiles) return;
+    const today = ymd(new Date()), I = ICS[k] = { pending: true, files: {} };
+    const at = s => { const m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime() : 0; };
+    await Promise.all(g.calFiles.map(async f => {
+        const txt = await rawGet(C.calRepo, 'cal/' + f, true);
+        if(txt === null) { I.files[f] = { ok: false }; return; }
+        const evs = (txt.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/g) || []).map(b => { const st = (/DTSTART[^:\r\n]*:(\S+)/.exec(b) || [])[1] || '', en = (/DTEND[^:\r\n]*:(\S+)/.exec(b) || [])[1] || '', s = (/SUMMARY:([^\r\n]*)/.exec(b) || [])[1] || ''; return { d: st.slice(0, 4) + '-' + st.slice(4, 6) + '-' + st.slice(6, 8), s, a: at(st), b: at(en) }; });
+        const fut = evs.filter(e => e.d >= today);
+        I.files[f] = { ok: /BEGIN:VCALENDAR/.test(txt) && /END:VCALENDAR/.test(txt), name: (txt.match(/X-WR-CALNAME:([^\r\n]*)/) || [])[1] || f, n: evs.length, fut: fut.length, last: fut.length ? fut[fut.length - 1].d : '', next: fut.slice(0, 3), evs };
+    }));
+    I.pending = false; I.at = Date.now();
+};
+// turno in corso di una persona a una certa ora: 'Notte', 'Mattina'… · '' = non in turno · null = non si sa
+function shiftAt(k, name, t) {
+    const I = ICS[k]; if(!I || I.pending) return null;
+    const key = nameKey(name), f = Object.keys(I.files).find(x => nameKey(x.replace(/\.ics$/, '').replace(/-/g, ' ')) === key), x = f && I.files[f];
+    if(!x || !x.evs || !x.evs.length || ymd(new Date(t)) < x.evs.reduce((m, e) => e.d < m ? e.d : m, '9999')) return null;
+    const e = x.evs.find(e => e.a && e.b && t >= e.a && t < e.b && !/reperib/i.test(e.s)); return e ? e.s.replace(/ \(.*/, '') : '';
+}
+// chi non lavora più o è un accesso di servizio non conta fra gli operatori
+const isShared = n => /^(CENTRALE|GUARDIOLA|PRONTO SOCCORSO|COORDINATORE|TESTER?|OSPITE)\b/.test(nameKey(n)) || !n;
+const activePeople = k => peopleOf(k).filter(n => !isShared(n) && !acctRec(k, n).left);
