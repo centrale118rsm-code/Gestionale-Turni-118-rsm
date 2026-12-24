@@ -114,7 +114,7 @@ async function loadAccounts() {
     PA.acct = d && d.exists ? ((d.data() || {})[ACCT.field] || {}) : (d ? {} : null);
     const out = {};
     if(devs) devs.forEach(x => { const v = x.data() || {}; const key = v.acctView === 'fam' ? 'fam|' + v.acctTeam + '|' + v.famOf : v.acctTeam + '|' + v.acctName;
-        (out[key] = out[key] || []).push({ uid: x.id, dev: v.acctDevice || 'Dispositivo', app: v.acctApp, at: ms(v.acctSeen), team: v.acctTeam, name: v.acctName, fam: v.acctView === 'fam', ua: v.acctUa || '' }); });
+        (out[key] = out[key] || []).push({ uid: x.id, dev: v.acctDevice || 'Dispositivo', app: v.acctApp, at: ms(v.acctSeen), team: v.acctTeam, name: v.acctView === 'fam' ? v.famOf || '' : v.acctName, fam: v.acctView === 'fam', ua: v.acctUa || '' }); });
     Object.values(out).forEach(l => l.sort((a, b) => b.at - a.at));
     PA.acctDevs = out;
 }
