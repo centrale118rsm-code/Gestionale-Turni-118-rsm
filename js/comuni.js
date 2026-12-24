@@ -72,7 +72,13 @@ function boot() {
     const h = (location.hash || '').slice(1).split('/');
     if(h[0] && PAGE_TITLES[h[0]]) PA.page = h[0]; if(h[1] && TEAMS[h[1]]) PA.team = h[1];
     renderNav(); renderPage(); refreshAll(true);
-    if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw:', e && e.message));
+    if('serviceWorker' in navigator) {
+        // versione nuova pubblicata: chi torna sul portale lasciato aperto sul telefono la vede da solo, senza chiuderlo
+        const had = !!navigator.serviceWorker.controller; let fresh = false;
+        const swap = () => { const a = document.activeElement, m = $('#modal'); if(fresh && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) && !(m && m.innerHTML)) { fresh = false; location.reload(); } };
+        navigator.serviceWorker.addEventListener('controllerchange', () => { if(had) { fresh = true; swap(); } });
+        navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') { swap(); r.update().catch(() => {}); } })).catch(e => console.warn('sw:', e && e.message));
+    }
     // aggiornamento automatico leggero ogni 30 minuti, solo con il portale in primo piano
     // (prima: completo ogni 5 minuti = migliaia di letture Firebase all'ora con il portale lasciato aperto)
     const autoRefresh = () => { if(document.visibilityState === 'visible' && !PA.refreshing && Date.now() - (PA.lastRefresh || 0) >= PA_AUTO_REFRESH_MIN * 60000) refreshAll(true, true); };
