@@ -1,4 +1,4 @@
-// ═══ PANORAMICA, SISTEMA e pagine dei turni ══════════════════════════════════
+// ═══ INIZIO, SISTEMA e pagine dei turni ══════════════════════════════════
 'use strict';
 
 // pagine riprese da vecchio.html: con «Tutti» si vedono una squadra sotto l'altra
@@ -7,22 +7,19 @@ const modPage = page_registro;
 page_registro = function() { PA.mod.team = PA.scope === 'tutti' ? 'all' : PA.scope; return `<div class="no-seg1">${modPage()}</div>`; };
 modSet = function(f, v) { PA.mod[f] = v; if(f === 'days') PA.mod.open.clear(); rerender(); };
 
-// ── panoramica ──
-function teamPanel(k) {
-    const cs = checksOf(k), w = worst(cs), bad = cs.filter(c => c.tone === 'err' || c.tone === 'warn'), D = PA.data[k], S = D ? D.real : [], td = S.filter(s => s.start >= day0());
-    return `<section class="card tp" style="--tc:${TEAMS[k].color}"><header><h3>${TEAMS[k].name}</h3><span class="st s-${w}">${ico(TONE_ICO[w])}${w === 'ok' ? 'Tutto funziona' : w === 'wait' ? 'Controllo in corso' : plur(bad.length, 'cosa da guardare', 'cose da guardare')}</span></header>
-        <div class="tp-n"><button onclick="setScope('${k}');go('accessi')"><b>${S.filter(s => s.online).length}</b>dentro adesso</button><button onclick="setScope('${k}');go('accessi')"><b>${new Set(td.map(s => s.who).filter(n => n && !isShared(n))).size}</b>operatori entrati oggi</button><button onclick="setScope('${k}');go('errori')"><b>${realProblems(k, 1).length}</b>tipi di errore oggi</button></div></section>`;
-}
+// ── inizio: cosa controllare, chi c'è adesso, le sezioni ──
 function page_console() {
     if(!PA.data.aut && !PA.data.inf) return loading('Controllo le due app…');
     gNeed();
-    const bad = ['aut', 'inf'].flatMap(checksOf).filter(c => c.tone === 'err' || c.tone === 'warn').sort((a, b) => TONE_RANK[b.tone] - TONE_RANK[a.tone]), an = ['aut', 'inf'].flatMap(anomNew).sort((a, b) => AN_SEV[a.sev][1] - AN_SEV[b.sev][1] || b.t - a.t);
-    const on = ['aut', 'inf'].flatMap(k => PA.data[k] ? PA.data[k].real.filter(s => s.online).map(s => Object.assign({ k }, s)) : []), G = PA.dz.att, D = PA.derby, ok = G && G.docs && D && D.doc, gt = ok ? gEvents().filter(e => e.at >= day0()) : [];
-    return `<div class="grid2">${['aut', 'inf'].map(teamPanel).join('')}</div>
-        <div class="grid2">${card(`Accessi strani <span class="cnt">${an.length}</span>`, '', an.length ? an.slice(0, 4).map(a => anRow(a, true)).join('') + `<button class="btn ghost" onclick="setScope('tutti');go('anomalie')">Vedi tutte le anomalie</button>` : empty('verified_user', 'Nessuna anomalia da vedere.', 'ok'))}
-            ${card(`App e servizi <span class="cnt">${bad.length}</span>`, '', bad.length ? `<div class="chks">${bad.map(c => checkRow(Object.assign({}, c, { title: c.title + ' · ' + TEAMS[c.team].name }))).join('')}</div>` : empty('verified', 'Tutto funziona.', 'ok'))}</div>
-        <div class="grid2">${card('Dentro le app adesso', '', on.length ? on.slice(0, 8).map(s => `<div class="rowi">${avatar(s.k, s.who || '?', true)}<div>${who(s.k, s.who)} ${teamTag(s.k)}<small>${lastStep(s)}</small></div></div>`).join('') : empty('login', 'Nessuno in questo momento.'))}
-            ${card('Derby oggi', '', !ok ? (G && G.err ? empty('error', 'Non riesco a leggere i giochi.', 'err') : loading()) : `<div class="tp-n"><button onclick="go('gaccessi')"><b>${new Set(gt.map(e => e.key)).size}</b>operatori</button><button onclick="go('gaccessi')"><b>${gt.filter(e => e.k === 'fine').length}</b>partite</button><button onclick="go('gaccessi')"><b>${gt.filter(e => e.k === 'gioco' && e.sh).length}</b>iniziate in turno</button></div><p class="muted">Sfida: Autisti ${dzN((D.doc.tot || {}).A)}, Infermieri ${dzN((D.doc.tot || {}).I)}</p><button class="btn ghost" onclick="go('derby')">Vai alla sfida</button>`)}</div>`;
+    const T2 = ['aut', 'inf'], bad = T2.flatMap(checksOf).filter(c => c.tone === 'err' || c.tone === 'warn').sort((a, b) => TONE_RANK[b.tone] - TONE_RANK[a.tone]), an = T2.flatMap(anomNew).sort((a, b) => AN_SEV[a.sev][1] - AN_SEV[b.sev][1] || b.t - a.t), wait = T2.some(k => !PA.data[k]);
+    const inn = k => PA.data[k] ? PA.data[k].real.filter(s => s.online).length : 0, G = PA.dz.att, n = bad.length + (an.length ? 1 : 0), red = bad.some(c => c.tone === 'err') || an.some(a => a.sev === 'err');
+    const now = (k, l, v, c) => `<button onclick="${c}"><b>${v}</b><span${k ? ` class="tt" style="--tc:${TEAMS[k].color}"` : ''}>${l}</span></button>`;
+    return `<section class="card todo ${n ? red ? 'err' : 'warn' : 'ok'}"><header>${ico(n ? 'error' : 'check_circle')}<h3>${n ? 'Da controllare' : wait ? 'Controllo in corso' : 'Tutto a posto'}</h3></header>
+            ${an.length ? `<button class="chk t-${an[0].sev === 'err' ? 'err' : 'warn'}" onclick="setScope('tutti');go('anomalie')"><span class="chk-ico">${ico('gpp_maybe')}</span><span class="chk-main"><b>${plur(an.length, 'accesso strano', 'accessi strani')}</b><small>${esc(an[0].title)}: ${esc(nice(an[0].who || 'senza nome'))}${an.length > 1 ? ' e altri' : ''}</small></span>${ico('chevron_right', 'chev')}</button>` : ''}
+            ${bad.map(c => checkRow(Object.assign({}, c, { title: c.title + ' · ' + TEAMS[c.team].name }))).join('')}
+            ${n ? '' : '<p class="muted">Nessun accesso strano e le app funzionano.</p>'}</section>
+        <section class="card now"><header><h3>Dentro adesso</h3></header><div class="tp-n">${T2.map(k => now(k, TEAMS[k].name, inn(k), `setScope('${k}');go('accessi')`)).join('')}${now('', 'nel Derby', G && G.docs ? gOnline().length : '…', "go('gaccessi')")}</div></section>
+        <h2 class="hub-h">Sezioni</h2><section class="card hub">${MENU.filter(c => c.d).map(c => hubRow(c.go, c.ic, c.l, c.d, c.id)).join('')}</section>`;
 }
 function page_panoramica() { return multi(k => card('', '', `<div class="chks">${checksOf(k).map(checkRow).join('')}</div>`)); }
 
@@ -53,5 +50,5 @@ function page_impostazioni() {
     const L = PA.limits, f = (k, l, u) => `<label class="field"><span>${l}</span><div><input type="number" min="1" value="${L[k]}" onchange="setLimit('${k}',this.value)"><em>${u}</em></div></label>`;
     return card('Quali app guardare', '', `${segBtns(modeAll(), [['ufficiale', 'App ufficiali'], ['prova', 'App di prova']], 'setModeAll($)')}<p class="muted">Vale per autisti e infermieri, solo su questo dispositivo.</p>`)
         + card('Quando un controllo diventa giallo o rosso', '', `<div class="fields">${f('motoreWarnMin', 'Motore fermo, giallo dopo', 'minuti')}${f('motoreErrMin', 'Motore fermo, rosso dopo', 'minuti')}${f('calWarnH', 'Calendari vecchi, giallo dopo', 'ore')}${f('calErrH', 'Calendari vecchi, rosso dopo', 'ore')}${f('backupWarnD', 'Nessuna copia, giallo dopo', 'giorni')}${f('backupErrD', 'Nessuna copia, rosso dopo', 'giorni')}${f('reqWarnD', 'Richiesta ferma, gialla dopo', 'giorni')}${f('readsWarn', 'Letture Firebase, giallo sopra', 'al giorno')}${f('readsErr', 'Letture Firebase, rosso sopra', 'al giorno')}</div><button class="btn" onclick="resetLimits()">Rimetti i valori iniziali</button>`)
-        + card('Questo portale', '', `<p class="muted">Portale nuovo, prima versione. L’accesso è ricordato per ${PA_REMEMBER_DAYS} giorni.</p><a class="btn" href="vecchio.html">Apri il portale di prima</a> <button class="btn danger-ghost" onclick="gateLogout()">Esci dal portale</button>`);
+        + card('Questo portale', '', `<p class="muted">L’accesso è ricordato per ${PA_REMEMBER_DAYS} giorni.</p><a class="btn" href="vecchio.html">Apri il portale di prima</a> <button class="btn danger-ghost" onclick="gateLogout()">Esci dal portale</button>`);
 }

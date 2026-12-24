@@ -10,17 +10,47 @@ TEAMS.aut.color = '#2a63d4'; TEAMS.inf.color = '#c2417f';
 PA.mode = lsGet('pa_mode_nuovo', { aut: 'ufficiale', inf: 'ufficiale' });
 PA.scope = lsGet('pa_scope', 'tutti');                       // 'tutti' | 'aut' | 'inf'
 
-// ── menu: categoria › pagine. s: 'A' = si può vedere Tutti, 'O' = una squadra alla volta, '' = non dipende dalla squadra ──
+// ── menu: sei sezioni, ognuna con la sua pagina di ingresso (h-…) che elenca le voci divise per gruppo ──
+// voce: [pagina, nome, icona, cosa ci trovi, s]. s: 'A' = si può vedere Tutti, 'O' = una squadra alla volta, '' = non dipende dalla squadra
 const MENU = [
-    { id: 'home', ic: 'space_dashboard', l: 'Panoramica', p: [['console', 'Panoramica', '']] },
-    { id: 'accessi', ic: 'login', l: 'Accessi', p: [['accessi', 'Chi entra', 'A'], ['anomalie', 'Anomalie', 'A'], ['attivita', 'Cosa fanno nell’app', 'A']] },
-    { id: 'operatori', ic: 'groups', l: 'Operatori', p: [['persone', 'Elenco e schede', 'A'], ['account', 'Password e blocchi', 'A'], ['telefoni', 'Telefoni collegati', 'A'], ['nomi', 'Nomi occupati', 'A']] },
-    { id: 'turni', ic: 'calendar_month', l: 'Turni', p: [['registro', 'Modifiche ai turni', 'A'], ['richieste', 'Richieste', 'A'], ['bibbia', 'Bibbia e automatiche', 'O'], ['calendari', 'Calendari Google', 'A'], ['copie', 'Copie di sicurezza', 'A']] },
-    { id: 'giochi', ic: 'sports_esports', l: 'Giochi', p: [['derby', 'Sfida in corso', ''], ['gaccessi', 'Chi gioca e cosa fa', 'A'], ['gclassifiche', 'Classifiche e coppe', 'A'], ['gsalva', 'Salvadanai', 'A'], ['gregole', 'Regole dei giochi', ''], ['ruota', 'Ruota della sfiga', 'A']] },
-    { id: 'sistema', ic: 'monitor_heart', l: 'Sistema', p: [['panoramica', 'Stato delle app', 'A'], ['errori', 'Errori', 'A'], ['notifiche', 'Notifiche', 'A'], ['motore', 'Motore', 'A'], ['consumi', 'Consumi Firebase', 'A'], ['diario', 'Registro del portale', ''], ['impostazioni', 'Impostazioni', '']] }
+    { id: 'home', ic: 'home', l: 'Inizio', d: '', g: [['', [['console', 'Inizio', 'home', '', '']]]] },
+    { id: 'accessi', ic: 'login', l: 'Accessi', d: 'Chi entra nelle app e se c’è qualcosa di strano', g: [['', [
+        ['accessi', 'Chi è entrato', 'login', 'Chi è dentro adesso, chi è entrato e chi no', 'A'],
+        ['anomalie', 'Accessi strani', 'gpp_maybe', 'Troppi telefoni, password sbagliate, notti fuori turno', 'A'],
+        ['attivita', 'Cosa fanno nell’app', 'touch_app', 'Pagine aperte e pulsanti toccati, passo per passo', 'A']]]] },
+    { id: 'operatori', ic: 'groups', l: 'Persone', d: 'Schede, password, telefoni e familiari', g: [['', [
+        ['persone', 'Schede operatori', 'badge', 'Tutto di una persona in un posto solo', 'A'],
+        ['account', 'Password e familiari', 'key', 'Riporta a 118, blocca, familiari collegati', 'A'],
+        ['telefoni', 'Telefoni collegati', 'smartphone', 'Tutti i telefoni che entrano nelle app', 'A'],
+        ['nomi', 'Nomi occupati', 'person_off', 'Libera un nome rimasto preso su un altro telefono', 'A']]]] },
+    { id: 'turni', ic: 'calendar_month', l: 'Turni', d: 'Richieste, cambi e regole dei turni', g: [['', [
+        ['richieste', 'Richieste', 'inbox', 'Ferie, permessi e cambi chiesti dagli operatori', 'A'],
+        ['registro', 'Modifiche ai turni', 'history', 'Chi ha cambiato quale turno, e quando', 'A'],
+        ['bibbia', 'Regole dei turni', 'menu_book', 'Bibbia e richieste automatiche', 'O']]]] },
+    { id: 'giochi', ic: 'sports_esports', l: 'Giochi', d: 'Derby del 118 e ruota della sfiga', g: [['Derby del 118', [
+        ['derby', 'Sfida in corso', 'emoji_events', 'Punteggio autisti contro infermieri e premio', ''],
+        ['gaccessi', 'Chi gioca', 'groups', 'Accessi, tempo, partite e giochi di ognuno', 'A'],
+        ['gsalva', 'Gettoni', 'savings', 'Quanti ori ha ognuno, quanti ne riceve e ne spende', 'A'],
+        ['gclassifiche', 'Classifiche e coppe', 'leaderboard', 'I record di ogni gioco e le sfide finite', 'A'],
+        ['gregole', 'Regole del Derby', 'tune', 'Accendi o spegni i giochi, gettoni al giorno', '']]], ['Notti', [
+        ['ruota', 'Ruota della sfiga', 'casino', 'Quante volte prima, di mezzo e ultima fascia', 'A']]]] },
+    { id: 'sistema', ic: 'monitor_heart', l: 'Sistema', d: 'Se le app funzionano, errori e impostazioni', g: [['Le app funzionano?', [
+        ['panoramica', 'Controlli', 'fact_check', 'Tutto quello che deve funzionare, in un elenco', 'A'],
+        ['errori', 'Errori sui telefoni', 'bug_report', 'Cosa si è rotto, a chi e quando', 'A']]], ['Servizi', [
+        ['notifiche', 'Notifiche', 'notifications', 'Chi le riceve e chi no', 'A'],
+        ['calendari', 'Calendari Google', 'event', 'I calendari dei turni di ognuno', 'A'],
+        ['copie', 'Copie di sicurezza', 'cloud_done', 'Le copie salvate dei turni', 'A'],
+        ['motore', 'Motore', 'smart_toy', 'Il programma che manda notifiche e calendari', 'A'],
+        ['consumi', 'Consumi Firebase', 'monitoring', 'Letture al giorno', 'A']]], ['Questo portale', [
+        ['diario', 'Cosa è stato fatto da qui', 'receipt_long', 'Le azioni fatte dal portale', ''],
+        ['impostazioni', 'Impostazioni', 'settings', 'App ufficiali o di prova, avvisi, uscita', '']]]] }
 ];
 const MPAGE = {};
-MENU.forEach(c => c.p.forEach(([id, l, s]) => { MPAGE[id] = { id, l, s, cat: c }; PAGE_TITLES[id] = l; }));
+MENU.forEach(c => {
+    c.p = c.g.flatMap(([, l]) => l); c.go = c.p.length > 1 ? 'h-' + c.id : c.p[0][0];
+    if(c.p.length > 1) { MPAGE[c.go] = { id: c.go, l: c.l, s: '', cat: c, hub: true }; PAGE_TITLES[c.go] = c.l; window['page_' + c.go] = () => hubPage(c); }
+    c.p.forEach(([id, l, ic, d, s]) => { MPAGE[id] = { id, l, ic, d, s, cat: c }; PAGE_TITLES[id] = l; });
+});
 const curPage = () => MPAGE[PA.page] || MPAGE.console;
 
 // squadre da mostrare nella pagina aperta
@@ -34,59 +64,71 @@ function setTeam(k) { setScope(k); go('panoramica'); }
 function setModeAll(m) { ['aut', 'inf'].forEach(k => { PA.mode[k] = m; PA.data[k] = null; PA.gh[k] = null; ICS[k] = null; PA.wheel[k] = null; }); lsSet('pa_mode_nuovo', PA.mode); audit('Portale nuovo: app controllate → ' + m); renderNav(); renderPage(); refreshAll(true); }
 const modeAll = () => PA.mode.aut === PA.mode.inf ? PA.mode.aut : 'mista';
 
-// ── menu a sinistra (PC), barra in basso e foglio (telefono) ──
+// ── menu: a sinistra sul PC, in basso sul telefono. Le stesse sei sezioni ──
 function renderNav() {
     const cur = curPage();
     $('#nav').innerHTML = MENU.map(c => { const on = c === cur.cat, one = c.p.length === 1;
-        return `<div class="ncat${on ? ' on' : ''}"><button class="ncat-b" ${one ? '' : `aria-expanded="${on}"`} onclick="go('${c.p[0][0]}')">${ico(c.ic)}<span>${c.l}</span><em class="nb" data-nb="${c.id}"></em></button>
+        return `<div class="ncat${on ? ' on' : ''}"><button class="ncat-b" ${one ? '' : `aria-expanded="${on}"`} onclick="go('${c.go}')">${ico(c.ic)}<span>${c.l}</span><em class="nb" data-nb="${c.id}"></em></button>
             ${on && !one ? `<div class="nsub">${c.p.map(([id, l]) => `<button class="nsub-b${id === cur.id ? ' on' : ''}" ${id === cur.id ? 'aria-current="page"' : ''} onclick="go('${id}')"><span>${l}</span><em class="nb" data-nb="p-${id}"></em></button>`).join('')}</div>` : ''}</div>`; }).join('');
-    $('#bottom').innerHTML = ['home', 'accessi', 'operatori', 'giochi'].map(id => MENU.find(c => c.id === id)).map(c => `<button class="${c === cur.cat ? 'on' : ''}" onclick="go('${c.p[0][0]}')">${ico(c.ic)}<span>${c.l}</span><em class="nb" data-nb="${c.id}"></em></button>`).join('')
-        + `<button class="${['turni', 'sistema'].includes(cur.cat.id) ? 'on' : ''}" onclick="sheetOpen()">${ico('menu')}<span>Menu</span><em class="nb" data-nb="altro"></em></button>`;
+    $('#bottom').innerHTML = MENU.map(c => `<button class="${c === cur.cat ? 'on' : ''}" ${c === cur.cat ? 'aria-current="true"' : ''} onclick="go('${c.go}')">${ico(c.ic)}<span>${c.l}</span><em class="nb" data-nb="${c.id}"></em></button>`).join('');
     updateBadges();
 }
-function sheetOpen() {
-    const s = $('#sheet'); s.innerHTML = `<div class="sheet-in" role="dialog" aria-modal="true" aria-label="Menu"><header><b>Menu</b><button class="icon-btn" onclick="sheetClose()" aria-label="Chiudi">${ico('close')}</button></header>
-        ${MENU.map(c => `<section><h3>${ico(c.ic)}${c.l}</h3><div>${c.p.map(([id, l]) => `<button class="${id === PA.page ? 'on' : ''}" onclick="go('${id}')">${l}<em class="nb" data-nb="p-${id}"></em></button>`).join('')}</div></section>`).join('')}</div>`;
-    s.classList.add('open'); updateBadges();
-}
-function sheetClose() { $('#sheet').classList.remove('open'); }
+const hubRow = (id, ic, l, d, nb) => `<button class="hub-r" onclick="go('${id}')"><span class="hub-i">${ico(ic)}</span><span class="hub-t"><b>${l}</b><small>${d}</small></span><em class="nb" data-nb="${nb}"></em>${ico('chevron_right')}</button>`;
+function hubPage(c) { return c.g.map(([t, l]) => `${t ? `<h2 class="hub-h">${t}</h2>` : ''}<section class="card hub">${l.map(([id, n, ic, d]) => hubRow(id, ic, n, d, 'p-' + id)).join('')}</section>`).join(''); }
 
-// numeri nel menu: Accessi = anomalie da vedere, Sistema = controlli gialli e rossi
+// numeri nel menu: Accessi = accessi strani da vedere, le altre = controlli gialli e rossi
 function updateBadges() {
     const n = {}, put = (id, c, err) => { if(!c) return; const x = n[id] = n[id] || { c: 0, err: false }; x.c += c; x.err = x.err || err; };
     ['aut', 'inf'].forEach(k => {
         if(!PA.data[k]) return;
         const an = anomNew(k); put('p-anomalie', an.length, an.some(a => a.sev === 'err')); put('accessi', an.length, an.some(a => a.sev === 'err'));
         checksOf(k).filter(c => c.tone === 'err' || c.tone === 'warn').forEach(c => { const pg = MPAGE[c.page] ? c.page : 'panoramica', cat = MPAGE[pg].cat.id, e = c.tone === 'err';
-            put('p-' + pg, 1, e); put(cat, 1, e); if(cat === 'turni' || cat === 'sistema') put('altro', 1, e); });
+            put('p-' + pg, 1, e); put(cat, 1, e); });
     });
     document.querySelectorAll('[data-nb]').forEach(b => { const x = n[b.dataset.nb]; b.textContent = x ? x.c : ''; b.className = 'nb' + (x ? x.err ? ' err' : ' warn' : ''); });
 }
 
 // ── pagina ──
+// ogni passaggio resta nella cronologia: il tasto Indietro del telefono torna alla pagina di prima invece di chiudere il portale
+const navState = () => ({ id: PA.page, person: PA.person, team: PA.team, ptab: PA.ptab });
+const navUrl = () => '#' + PA.page + (MPAGE[PA.page].s ? '/' + PA.team : '');
 function go(id, opt) {
     if(!MPAGE[id]) id = 'console';
-    const same = id === PA.page && !(opt && opt.person);
-    PA.page = id; PA.person = opt && opt.person || null;
-    if(opt && opt.team) { PA.team = opt.team; lsSet('pa_team', opt.team); if(!opt.person && PA.scope !== 'tutti') { PA.scope = opt.team; lsSet('pa_scope', opt.team); } }
-    PA.ptab = 'riepilogo'; sheetClose(); findClose(); renderNav(); renderPage(); if(!same) window.scrollTo(0, 0);
-    try { history.replaceState(null, '', '#' + id + (MPAGE[id].s ? '/' + PA.team : '')); } catch(e) {}
+    const person = opt && opt.person || null, same = id === PA.page && person === PA.person;
+    if(!same) try { history.replaceState(Object.assign(navState(), { y: window.scrollY }), ''); } catch(e) {}
+    PA.page = id; PA.person = person;
+    if(opt && opt.team) { PA.team = opt.team; lsSet('pa_team', opt.team); if(!person && PA.scope !== 'tutti') { PA.scope = opt.team; lsSet('pa_scope', opt.team); } }
+    PA.ptab = opt && opt.tab || 'riepilogo'; findClose(); renderNav(); renderPage(); if(!same) window.scrollTo(0, 0);
+    try { history[same ? 'replaceState' : 'pushState'](navState(), '', navUrl()); } catch(e) {}
+}
+window.addEventListener('popstate', e => {
+    const s = e.state; if(!s || !MPAGE[s.id]) return;
+    PA.page = s.id; PA.person = s.person; PA.team = s.team; PA.ptab = s.ptab || 'riepilogo'; findClose(); renderNav(); renderPage(); window.scrollTo(0, s.y || 0);
+});
+// freccia in alto: dalla scheda all'elenco, dalla pagina alla sua sezione
+function goUp() { const P = curPage(); go(PA.person ? P.id : P.cat.go); }
+// le spiegazioni lunghe stanno chiuse in fondo, così in cima ci sono subito i dati
+function foldNotes(box) {
+    const l = [...box.querySelectorAll('.note, .lead')].filter(n => n.textContent.trim().length > 80); if(!l.length) return;
+    const d = document.createElement('details'), seen = new Set(); d.className = 'fold how'; d.open = PA.how === PA.page; d.innerHTML = '<summary>Come funziona questa pagina</summary>';
+    d.addEventListener('toggle', () => { PA.how = d.open ? PA.page : ''; });
+    l.forEach(n => { const t = n.textContent.trim(); if(seen.has(t)) n.remove(); else { seen.add(t); d.appendChild(n); } }); box.appendChild(d);
 }
 function renderPage() {
     const P = curPage(), id = P.id, box = $('#content');
     // scrivere in un campo di ricerca non deve far perdere il cursore quando la pagina si ridisegna
     const a = document.activeElement, keep = a && a.dataset && a.dataset.f ? { f: a.dataset.f, s: a.selectionStart, e: a.selectionEnd } : null;
-    $('#page-cat').textContent = P.cat.p.length > 1 ? P.cat.l : '';
+    const up = PA.person ? P.l : P.cat.p.length > 1 && !P.hub ? P.cat.l : '';
+    $('#page-cat').innerHTML = up ? `<button onclick="goUp()" aria-label="Torna a ${esc(up)}">${ico('arrow_back')}${esc(up)}</button>` : '';
     $('#page-title').textContent = PA.person ? 'Scheda operatore' : P.l;
     const seg = P.s === 'O' ? [['aut', TEAMS.aut.name], ['inf', TEAMS.inf.name]] : P.s ? [['tutti', 'Tutti'], ['aut', TEAMS.aut.name], ['inf', TEAMS.inf.name]] : [];
     const on = P.s === 'O' ? PA.team : PA.scope, m = modeAll();
     $('#page-sub').innerHTML = (seg.length && !PA.person ? `<div class="seg" role="group" aria-label="Squadra">${seg.map(([v, l]) => `<button class="${on === v ? 'on' : ''}" aria-pressed="${on === v}" onclick="setScope('${v}')">${l}</button>`).join('')}</div>` : '')
-        + (P.cat.id === 'giochi' && id !== 'ruota' ? '' : `<button class="mode ${m}" onclick="go('impostazioni')" title="Si cambia in Impostazioni">${m === 'ufficiale' ? 'App ufficiali' : m === 'prova' ? 'App di prova' : 'App miste'}</button>`);
-    $('#tabs').innerHTML = P.cat.p.length > 1 ? P.cat.p.map(([x, l]) => `<button class="${x === id ? 'on' : ''}" ${x === id ? 'aria-current="page"' : ''} onclick="go('${x}')">${l}<em class="nb" data-nb="p-${x}"></em></button>`).join('') : '';
+        + (m === 'ufficiale' ? '' : `<button class="mode ${m}" onclick="go('impostazioni')" title="Si cambia in Impostazioni">${m === 'prova' ? 'App di prova' : 'App miste'}</button>`);
     const fn = window['page_' + id];
     try { box.innerHTML = fn ? fn() : ''; } catch(e) { console.error(e); box.innerHTML = empty('error', 'Questa pagina ha avuto un problema: ' + esc(e.message), 'err'); }
     if(keep) { const i = box.querySelector(`[data-f="${keep.f}"]`); if(i) { i.focus(); try { i.setSelectionRange(keep.s, keep.e); } catch(e) {} } }
-    const t = $('#tabs .on'); if(t && t.offsetParent && id !== PA._tab) { PA._tab = id; $('#tabs').scrollLeft = t.offsetLeft - 40; }
+    foldNotes(box);
     updateBadges();
 }
 function rerender() { renderPage(); }
@@ -120,12 +162,12 @@ function findClose() { const f = $('#finder'); if(f) f.classList.remove('open');
 function findList() {
     const q = nameKey($('#find-q').value), has = s => nameKey(s).includes(q);
     const ppl = ['aut', 'inf'].flatMap(k => peopleOf(k).filter(n => q && has(n)).map(n => ({ k, n }))).slice(0, 8);
-    const pg = Object.values(MPAGE).filter(p => !q || has(p.l) || has(p.cat.l)).slice(0, q ? 8 : 30);
-    return ppl.map(x => ({ js: `go('persone',{team:'${x.k}',person:${jsq(x.n)}})`, h: avatar(x.k, x.n) + `<b>${esc(nice(x.n))}</b><small>${TEAMS[x.k].name}</small>` })).concat(pg.map(p => ({ js: `go('${p.id}')`, h: ico(p.cat.ic) + `<b>${p.l}</b><small>${p.cat.l}</small>` })));
+    const pg = Object.values(MPAGE).filter(p => !p.hub && (!q || has(p.l) || has(p.d || '') || has(p.cat.l))).slice(0, q ? 8 : 30);
+    return ppl.map(x => ({ js: `go('persone',{team:'${x.k}',person:${jsq(x.n)}})`, h: avatar(x.k, x.n) + `<b>${esc(nice(x.n))}</b><small>${TEAMS[x.k].name}</small>` })).concat(pg.map(p => ({ js: `go('${p.id}')`, h: ico(p.ic) + `<b>${p.l}</b><small>${p.cat.l}</small>` })));
 }
 function findDraw() { const l = findList(); $('#find-r').innerHTML = l.length ? l.map((x, i) => `<button class="${i === findI ? 'on' : ''}" onclick="${x.js}">${x.h}</button>`).join('') : '<p>Niente con questo nome.</p>'; const o = $('#find-r .on'); if(o) o.scrollIntoView({ block: 'nearest' }); }
 function findKey(e) { const n = findList().length; if(e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); findI = (findI + (e.key === 'ArrowDown' ? 1 : n - 1)) % Math.max(1, n); findDraw(); } else if(e.key === 'Enter') { e.preventDefault(); const b = $('#find-r .on'); if(b) b.click(); } }
-document.addEventListener('keydown', e => { if(document.documentElement.classList.contains('locked')) return; if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); findOpen(); } if(e.key === 'Escape') { findClose(); sheetClose(); } });
+document.addEventListener('keydown', e => { if(document.documentElement.classList.contains('locked')) return; if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); findOpen(); } if(e.key === 'Escape') { findClose(); } });
 
 // ── dati: le aperture della prova non si mescolano con quelle dell'app ufficiale (gli infermieri le salvano insieme) ──
 const loadTeamBase = loadTeam;
