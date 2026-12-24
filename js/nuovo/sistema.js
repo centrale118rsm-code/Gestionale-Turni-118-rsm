@@ -1,7 +1,7 @@
 // ═══ PANORAMICA, SISTEMA e pagine dei turni ══════════════════════════════════
 'use strict';
 
-// pagine riprese da index.html: con «Tutti» si vedono una squadra sotto l'altra
+// pagine riprese da vecchio.html: con «Tutti» si vedono una squadra sotto l'altra
 ['nomi', 'calendari', 'copie', 'motore', 'consumi', 'notifiche'].forEach(id => { const f = window['page_' + id]; window['page_' + id] = () => multi(f); });
 const modPage = page_registro;
 page_registro = function() { PA.mod.team = PA.scope === 'tutti' ? 'all' : PA.scope; return `<div class="no-seg1">${modPage()}</div>`; };
@@ -53,5 +53,5 @@ function page_impostazioni() {
     const L = PA.limits, f = (k, l, u) => `<label class="field"><span>${l}</span><div><input type="number" min="1" value="${L[k]}" onchange="setLimit('${k}',this.value)"><em>${u}</em></div></label>`;
     return card('Quali app guardare', '', `${segBtns(modeAll(), [['ufficiale', 'App ufficiali'], ['prova', 'App di prova']], 'setModeAll($)')}<p class="muted">Vale per autisti e infermieri, solo su questo dispositivo.</p>`)
         + card('Quando un controllo diventa giallo o rosso', '', `<div class="fields">${f('motoreWarnMin', 'Motore fermo, giallo dopo', 'minuti')}${f('motoreErrMin', 'Motore fermo, rosso dopo', 'minuti')}${f('calWarnH', 'Calendari vecchi, giallo dopo', 'ore')}${f('calErrH', 'Calendari vecchi, rosso dopo', 'ore')}${f('backupWarnD', 'Nessuna copia, giallo dopo', 'giorni')}${f('backupErrD', 'Nessuna copia, rosso dopo', 'giorni')}${f('reqWarnD', 'Richiesta ferma, gialla dopo', 'giorni')}${f('readsWarn', 'Letture Firebase, giallo sopra', 'al giorno')}${f('readsErr', 'Letture Firebase, rosso sopra', 'al giorno')}</div><button class="btn" onclick="resetLimits()">Rimetti i valori iniziali</button>`)
-        + card('Questo portale', '', `<p class="muted">Portale nuovo, prima versione. L’accesso è ricordato per ${PA_REMEMBER_DAYS} giorni.</p><a class="btn" href="index.html">Apri il portale di prima</a> <button class="btn danger-ghost" onclick="gateLogout()">Esci dal portale</button>`);
+        + card('Questo portale', '', `<p class="muted">Portale nuovo, prima versione. L’accesso è ricordato per ${PA_REMEMBER_DAYS} giorni.</p><a class="btn" href="vecchio.html">Apri il portale di prima</a> <button class="btn danger-ghost" onclick="gateLogout()">Esci dal portale</button>`);
 }

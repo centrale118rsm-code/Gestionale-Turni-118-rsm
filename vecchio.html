@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="it" class="locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Admin 118">
+<link rel="manifest" href="manifest.json?v=1">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Portale Admin 118</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block">
+<link rel="stylesheet" href="css/portale.css?v=7">
+</head>
+<body>
+<!-- accesso -->
+<div id="gate">
+    <form class="gate-card" onsubmit="return gateTry(event)" autocomplete="off">
+        <div class="gate-logo"><img src="icon-192.png" alt=""></div>
+        <h1>Portale Admin 118</h1>
+        <p>Console tecnica delle app Autisti e Infermieri</p>
+        <label class="gate-in"><span class="mi">lock</span><input id="gate-pw" type="password" placeholder="Password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Password"><button type="button" class="gate-eye" aria-label="Mostra la password" onclick="const i=document.getElementById('gate-pw'),v=i.type==='password';i.type=v?'text':'password';this.firstChild.textContent=v?'visibility_off':'visibility';this.setAttribute('aria-label',v?'Nascondi la password':'Mostra la password');i.focus()"><span class="mi">visibility</span></button></label>
+        <div id="gate-err" class="gate-err" role="alert"></div>
+        <button class="btn primary big" type="submit">Entra<span class="mi">arrow_forward</span></button>
+    </form>
+</div>
+
+<!-- portale -->
+<div id="shell">
+    <aside id="side">
+        <div class="brand"><img src="icon-192.png" alt=""><div><b>Portale Admin</b><small>118 · Autisti e Infermieri</small></div></div>
+        <nav id="nav"></nav>
+        <div class="side-foot"><span id="updated">Dati in arrivo…</span></div>
+    </aside>
+    <div class="scrim" onclick="document.body.classList.remove('nav-open')"></div>
+    <main id="main">
+        <header class="top">
+            <button class="icon-btn menu-btn" onclick="document.body.classList.toggle('nav-open')" aria-label="Menu"><span class="mi">menu</span></button>
+            <div class="top-t"><h1 id="page-title">Console</h1><div id="page-sub"></div></div>
+            <button class="icon-btn" id="refresh" onclick="refreshAll()" title="Aggiorna i dati" aria-label="Aggiorna"><span class="mi">refresh</span></button>
+        </header>
+        <div id="content"></div>
+    </main>
+</div>
+<nav id="bottom"></nav>
+<div id="modal"></div>
+<div id="toasts"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="js/config.js?v=6"></script>
+<script src="js/core.js?v=7"></script>
+<script src="js/data.js?v=6"></script>
+<script src="js/checks.js?v=5"></script>
+<script src="js/pages.js?v=5"></script>
+<script src="js/attivita.js?v=1"></script>
+<script src="js/comuni.js?v=4"></script>
+<script src="js/bibbia.js?v=2"></script>
+<script src="js/modifiche.js?v=1"></script>
+<script src="js/derby.js?v=3"></script>
+</body>
+</html>

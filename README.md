@@ -6,8 +6,8 @@ Console tecnica delle app Turni Autisti e Turni Infermieri (118 San Marino): con
 - Accesso con password (nel codice c'è solo la sua impronta).
 - `js/config.js`: indirizzi delle app di prova e ufficiali, soglie dei controlli. Il passaggio alle app ufficiali si fa da **Impostazioni** nel portale.
 - Altri file: `js/core.js` (base, accesso, menu), `js/data.js` (letture Firebase e GitHub), `js/checks.js` (controlli), `js/pages.js` (pagine delle squadre), `js/comuni.js` (account, telefoni, registro, impostazioni), `css/portale.css`.
-- Quando cambi un file, aumenta il numero `?v=` accanto al file in `index.html`, così i browser scaricano la versione nuova.
+- Quando cambi un file, aumenta il numero `?v=` accanto al file in `index.html` e `vecchio.html`, così i browser scaricano la versione nuova.
 
-## Portale nuovo (`nuovo.html`)
-Stesso accesso e stessi dati di `index.html`, con menu per categorie (Panoramica, Accessi, Operatori, Turni, Giochi, Sistema).
+## Portale nuovo (`index.html`)
+Stesso accesso e stessi dati del portale di prima, che resta in `vecchio.html`, con menu per categorie (Panoramica, Accessi, Operatori, Turni, Giochi, Sistema).
 Usa i file comuni in `js/` e sostituisce menu e pagine con quelli in `js/nuovo/`; la grafica è in `css/nuovo.css`.

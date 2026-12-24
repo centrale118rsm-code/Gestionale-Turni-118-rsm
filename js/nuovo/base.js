@@ -1,5 +1,5 @@
-// ═══ PORTALE NUOVO (nuovo.html, 23/12/2026) · menu, squadra, ricerca ══════════
-// Usa gli stessi file di index.html per i dati e le azioni (config, core, data, checks, bibbia,
+// ═══ PORTALE NUOVO (index.html, 23/12/2026) · menu, squadra, ricerca ══════════
+// Usa gli stessi file di vecchio.html per i dati e le azioni (config, core, data, checks, bibbia,
 // modifiche, derby) e qui ne sostituisce menu, intestazione e pagine: le funzioni con lo stesso
 // nome scritte dopo vincono su quelle di prima.
 'use strict';
