@@ -10,4 +10,4 @@ Console tecnica delle app Turni Autisti e Turni Infermieri (118 San Marino): con
 
 ## Portale nuovo (`index.html`)
 Stesso accesso e stessi dati del portale di prima, che resta in `vecchio.html`, con sei sezioni (Inizio, Accessi, Persone, Turni, Giochi, Sistema), ognuna con la sua pagina di ingresso (elenco in `MENU`, js/nuovo/base.js).
-Usa i file comuni in `js/` e sostituisce menu e pagine con quelli in `js/nuovo/`; la grafica è in `css/nuovo.css`.
+Usa i file comuni in `js/` e sostituisce menu e pagine con quelli in `js/nuovo/`; la grafica è in `css/nuovo.css` e, sopra, `css/stile.css` + `js/nuovo/stile.js` (tema scuro/chiaro, barra in basso, animazioni: si caricano per ultimi).
