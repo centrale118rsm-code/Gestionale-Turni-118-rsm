@@ -10,7 +10,7 @@ TEAMS.aut.color = '#2a63d4'; TEAMS.inf.color = '#c2417f';
 PA.mode = lsGet('pa_mode_nuovo', { aut: 'ufficiale', inf: 'ufficiale' });
 PA.scope = lsGet('pa_scope', 'tutti');                       // 'tutti' | 'aut' | 'inf'
 
-// ── menu: sei sezioni, ognuna con la sua pagina di ingresso (h-…) che elenca le voci divise per gruppo ──
+// ── menu: sette sezioni, ognuna con la sua pagina di ingresso (h-…) che elenca le voci divise per gruppo ──
 // voce: [pagina, nome, icona, cosa ci trovi, s]. s: 'A' = si può vedere Tutti, 'O' = una squadra alla volta, '' = non dipende dalla squadra
 const MENU = [
     { id: 'home', ic: 'home', l: 'Inizio', d: '', g: [['', [['console', 'Inizio', 'home', '', '']]]] },
@@ -23,10 +23,15 @@ const MENU = [
         ['account', 'Password e familiari', 'key', 'Riporta a 118, blocca, familiari collegati', 'A'],
         ['telefoni', 'Telefoni collegati', 'smartphone', 'Tutti i telefoni che entrano nelle app', 'A'],
         ['nomi', 'Nomi occupati', 'person_off', 'Libera un nome rimasto preso su un altro telefono', 'A']]]] },
-    { id: 'turni', ic: 'calendar_month', l: 'Turni', d: 'Richieste, cambi e regole dei turni', g: [['', [
+    { id: 'turni', ic: 'calendar_month', l: 'Turni', d: 'Richieste, cambi e chi ha modificato cosa', g: [['', [
         ['richieste', 'Richieste', 'inbox', 'Ferie, permessi e cambi chiesti dagli operatori', 'A'],
         ['registro', 'Modifiche ai turni', 'history', 'Chi ha cambiato quale turno, e quando', 'A'],
-        ['bibbia', 'Regole dei turni', 'menu_book', 'Bibbia e richieste automatiche', 'O']]]] },
+        ['autoreq', 'Richieste automatiche', 'bolt', 'Quali richieste entrano da sole nei turni', 'O']]]] },
+    { id: 'auto', ic: 'auto_fix_high', l: 'Turni automatici', sh: 'Crea turni', d: 'Crea i turni in automatico e decidi le regole', g: [['', [
+        ['crea', 'Crea i turni', 'auto_fix_high', 'Fai una prova, guardala, poi mettila nei turni', 'O'],
+        ['regole', 'Regole e importanza', 'format_list_numbered', 'Quale regola vince quando due si scontrano', 'O'],
+        ['verifica', 'Controlla i turni scritti', 'fact_check', 'Se i turni di adesso rispettano le regole', 'O'],
+        ['creazioni', 'Creazioni fatte', 'history', 'Cosa è stato messo nei turni da qui, e come annullarlo', 'O']]]] },
     { id: 'giochi', ic: 'sports_esports', l: 'Giochi', d: 'Derby del 118 e ruota della sfiga', g: [['Derby del 118', [
         ['derby', 'Sfida in corso', 'emoji_events', 'Punteggio autisti contro infermieri e premio', ''],
         ['gaccessi', 'Chi gioca', 'groups', 'Accessi, tempo, partite e giochi di ognuno', 'A'],
@@ -64,13 +69,13 @@ function setTeam(k) { setScope(k); go('panoramica'); }
 function setModeAll(m) { ['aut', 'inf'].forEach(k => { PA.mode[k] = m; PA.data[k] = null; PA.gh[k] = null; ICS[k] = null; PA.wheel[k] = null; }); lsSet('pa_mode_nuovo', PA.mode); audit('Portale nuovo: app controllate → ' + m); renderNav(); renderPage(); refreshAll(true); }
 const modeAll = () => PA.mode.aut === PA.mode.inf ? PA.mode.aut : 'mista';
 
-// ── menu: a sinistra sul PC, in basso sul telefono. Le stesse sei sezioni ──
+// ── menu: a sinistra sul PC, in basso sul telefono. Le stesse sette sezioni ──
 function renderNav() {
     const cur = curPage();
     $('#nav').innerHTML = MENU.map(c => { const on = c === cur.cat, one = c.p.length === 1;
         return `<div class="ncat${on ? ' on' : ''}"><button class="ncat-b" ${one ? '' : `aria-expanded="${on}"`} onclick="go('${c.go}')">${ico(c.ic)}<span>${c.l}</span><em class="nb" data-nb="${c.id}"></em></button>
             ${on && !one ? `<div class="nsub">${c.p.map(([id, l]) => `<button class="nsub-b${id === cur.id ? ' on' : ''}" ${id === cur.id ? 'aria-current="page"' : ''} onclick="go('${id}')"><span>${l}</span><em class="nb" data-nb="p-${id}"></em></button>`).join('')}</div>` : ''}</div>`; }).join('');
-    $('#bottom').innerHTML = MENU.map(c => `<button class="${c === cur.cat ? 'on' : ''}" ${c === cur.cat ? 'aria-current="true"' : ''} onclick="go('${c.go}')">${ico(c.ic)}<span>${c.l}</span><em class="nb" data-nb="${c.id}"></em></button>`).join('');
+    $('#bottom').innerHTML = MENU.map(c => `<button class="${c === cur.cat ? 'on' : ''}" ${c === cur.cat ? 'aria-current="true"' : ''} onclick="go('${c.go}')">${ico(c.ic)}<span>${c.sh || c.l}</span><em class="nb" data-nb="${c.id}"></em></button>`).join('');
     updateBadges();
 }
 const hubRow = (id, ic, l, d, nb) => `<button class="hub-r" onclick="go('${id}')"><span class="hub-i">${ico(ic)}</span><span class="hub-t"><b>${l}</b><small>${d}</small></span><em class="nb" data-nb="${nb}"></em>${ico('chevron_right')}</button>`;
