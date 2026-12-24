@@ -71,7 +71,7 @@ function page_anomalie() {
     const list = all.filter(a => !PA.anF || a.type === PA.anF), open = list.filter(a => !PA.anSeen.has(a.id)), seen = list.filter(a => PA.anSeen.has(a.id));
     const group = s => { const l = open.filter(a => a.sev === s); return l.length ? card(AN_SEV[s][0] + ` <span class="cnt">${l.length}</span>`, '', l.map(a => anRow(a)).join('')) : ''; };
     return `<p class="lead">Accessi fuori dal normale negli ultimi ${PA_SESS_DAYS} giorni. Quando ne hai controllato uno premi <b>Vista</b>: esce dal conto nel menu, su questo dispositivo.</p>
-        ${types.length ? `<div class="filters"><button class="${PA.anF ? '' : 'on'}" onclick="PA.anF='';rerender()">Tutte <em>${all.length}</em></button>${types.map(t => `<button class="${PA.anF === t ? 'on' : ''}" onclick="PA.anF='${t}';rerender()">${AN_TYPE[t][0]} <em>${all.filter(a => a.type === t).length}</em></button>`).join('')}</div>` : ''}
+        ${types.length > 1 ? `<div class="toolbar"><select class="sel" aria-label="Tipo" onchange="PA.anF=this.value;rerender()"><option value="">Tutti i tipi (${all.length})</option>${types.map(t => `<option value="${t}"${PA.anF === t ? ' selected' : ''}>${AN_TYPE[t][0]} (${all.filter(a => a.type === t).length})</option>`).join('')}</select></div>` : ''}
         ${open.length ? group('err') + group('warn') + group('info') : card('', '', empty('verified_user', 'Nessuna anomalia da vedere.', 'ok'))}
         ${seen.length ? `<details class="fold"><summary>Già viste (${seen.length})</summary>${seen.map(a => anRow(a)).join('')}</details>` : ''}
         ${note('Le app non salvano da dove si collega una persona (luogo o indirizzo internet), quindi un accesso da un posto strano qui non si può vedere. La password sbagliata si ricava dai tocchi su «Entra».')}`;
@@ -93,16 +93,15 @@ function page_accessi() {
     const from = PA.acP === 1 ? day0() : day0(PA.acP - 1), L = sessOf(from), on = sessOf(0).filter(s => s.online), q = nameKey(PA.acQ);
     const P = {}; L.forEach(s => { const key = s.k + '|' + (s.who || ''), p = P[key] = P[key] || { k: s.k, n: s.who, l: [], ms: 0 }; p.l.push(s); p.ms += Math.max(0, (s.last || s.start) - s.start); });
     const ppl = Object.values(P).filter(p => !q || nameKey(p.n || 'Non identificato').includes(q)).sort((a, b) => (b.l[0].last || 0) - (a.l[0].last || 0)), shown = PA.acAll ? ppl : ppl.slice(0, 25);
-    const inn = new Set(L.map(s => s.k + nameKey(s.who))), out = ks().flatMap(k => activePeople(k).filter(n => !inn.has(k + nameKey(n))).map(n => ({ k, n }))), an = ks().flatMap(anomNew);
+    const inn = new Set(L.map(s => s.k + nameKey(s.who))), out = ks().flatMap(k => activePeople(k).filter(n => !inn.has(k + nameKey(n))).map(n => ({ k, n })));
     const day = PA.acP === 1 ? 'oggi' : 'in ' + PA.acP + ' giorni';
     return `<div class="toolbar">${segBtns(PA.acP, [[1, 'Oggi'], [7, '7 giorni'], [14, '14 giorni']], 'PA.acP=$;rerender()')}${searchBox('ac', PA.acQ, 'Cerca un operatore', 'PA.acQ=this.value')}</div>
-        <div class="kpis">${kpi('', on.length, 'dentro adesso', '', on.length ? 'ok' : '')}${kpi('', ppl.filter(p => p.n && !isShared(p.n)).length, 'operatori entrati', day)}${kpi('', L.length, 'aperture', day)}${kpi('', L.filter(s => !s.who).length, 'senza nome', 'fermi alla schermata di ingresso')}
-            <button class="kpi ${an.length ? 'warn' : 'ok'}" onclick="go('anomalie')"><div><b>${an.length}</b><span>anomalie da vedere</span></div></button></div>
-        ${card(PA.acP === 1 ? 'Aperture di oggi, ora per ora' : 'Aperture al giorno', '', openChart(L, PA.acP))}
+        <div class="kpis">${kpi('', on.length, 'dentro adesso', '', on.length ? 'ok' : '')}${kpi('', ppl.filter(p => p.n && !isShared(p.n)).length, 'operatori entrati', day)}${kpi('', L.length, 'aperture', day)}${kpi('', L.filter(s => !s.who).length, 'senza nome', 'fermi alla schermata di ingresso')}</div>
         ${on.length ? card('Dentro adesso', '', on.map(s => `<div class="rowi">${avatar(s.k, s.who || '?', true)}<div>${who(s.k, s.who)} ${teamTag(s.k)}<small>${esc(s.device)} · da ${sessDur(s)}${s.via ? ' · ' + esc(s.via) : ''}</small></div><span class="r muted">${lastStep(s)}</span></div>`).join('')) : ''}
         ${card('Chi è entrato ' + day, '', shown.length ? `<div class="tbl t-acc"><div class="tr th"><span>Operatore</span><span>Aperture</span><span>Tempo nell’app</span><span>Dispositivi</span><span>Ultima cosa fatta</span></div>${shown.map(p => { const s = p.l[0], m = Math.round(p.ms / 6e4);
             return `<div class="tr"><span>${who(p.k, p.n)} ${teamTag(p.k)}<small>${s.online ? '<b class="live-t">dentro adesso</b>' : 'ultima volta ' + ago(s.last || s.start)}</small></span><span data-l="Aperture"><b class="num">${p.l.length}</b></span><span data-l="Tempo">${m < 1 ? 'meno di 1 min' : dzDur(p.ms)}</span><span data-l="Da">${esc([...new Set(p.l.map(x => x.device))].join(', '))}</span><span class="muted wide">${lastStep(s)}${s.via ? `<small>${esc(s.via)}</small>` : ''}</span></div>`; }).join('')}</div>${ppl.length > shown.length ? `<button class="btn ghost" onclick="PA.acAll=true;rerender()">Mostra tutti (${ppl.length})</button>` : ''}` : empty('login', 'Nessuno con questi filtri.'))}
-        ${out.length ? card(`Non è entrato ${day} <span class="cnt">${out.length}</span>`, '', `<div class="names">${out.map(x => who(x.k, x.n)).join('')}</div>`) : ''}`;
+        ${out.length ? card(`Non è entrato ${day} <span class="cnt">${out.length}</span>`, '', `<div class="names">${out.map(x => who(x.k, x.n)).join('')}</div>`) : ''}
+        ${card(PA.acP === 1 ? 'Aperture di oggi, ora per ora' : 'Aperture al giorno', '', openChart(L, PA.acP))}`;
 }
 
 // ── COSA FANNO NELL'APP (passo per passo) ───────────────────────────────────

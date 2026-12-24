@@ -9,5 +9,5 @@ Console tecnica delle app Turni Autisti e Turni Infermieri (118 San Marino): con
 - Quando cambi un file, aumenta il numero `?v=` accanto al file in `index.html` e `vecchio.html`, così i browser scaricano la versione nuova.
 
 ## Portale nuovo (`index.html`)
-Stesso accesso e stessi dati del portale di prima, che resta in `vecchio.html`, con menu per categorie (Panoramica, Accessi, Operatori, Turni, Giochi, Sistema).
+Stesso accesso e stessi dati del portale di prima, che resta in `vecchio.html`, con sei sezioni (Inizio, Accessi, Persone, Turni, Giochi, Sistema), ognuna con la sua pagina di ingresso (elenco in `MENU`, js/nuovo/base.js).
 Usa i file comuni in `js/` e sostituisce menu e pagine con quelli in `js/nuovo/`; la grafica è in `css/nuovo.css`.
