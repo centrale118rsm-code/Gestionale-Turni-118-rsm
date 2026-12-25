@@ -37,12 +37,13 @@ function page_errori() {
 }
 
 // ── richieste ──
+const reqDate = d => /^\d{4}-\d\d-\d\d$/.test(d || '') ? new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : esc(d || '');
 function page_richieste() {
     if(!ks().some(k => PA.data[k])) return loading();
     const all = ks().flatMap(k => PA.data[k] ? PA.data[k].requests.map(r => Object.assign({ k }, r)) : []).sort((a, b) => ms(b.timestamp) - ms(a.timestamp)), n = t => all.filter(r => reqState(r)[1] === t).length, L = all.filter(r => PA.reqFilter === 'all' || reqState(r)[1] === PA.reqFilter);
     return `<div class="toolbar">${segBtns(PA.reqFilter, [['warn', `Da gestire ${n('warn')}`], ['ok', `Inserite ${n('ok')}`], ['info', `Automatiche ${n('info')}`], ['all', `Tutte ${all.length}`]], 'PA.reqFilter=$;rerender()')}</div>
-        ${card('', '', L.length ? `<div class="tbl"><div class="tr th"><span>Chi</span><span>Cosa</span><span>Per quando</span><span>Stato</span></div>${L.map(r => { const st = reqState(r), old = st[1] === 'warn' && Date.now() - ms(r.timestamp) > PA.limits.reqWarnD * 864e5; return `<div class="tr"><span>${who(r.k, r.name || '')} ${teamTag(r.k)}<small>inviata ${ago(ms(r.timestamp))}</small></span><span>${esc(REQ_LABELS[r.type] || r.type || '')}${r.colleague || r.with ? `<small>con ${esc(r.colleague || r.with)}</small>` : ''}</span><span>${esc(r.dateFrom || '')}${r.dateTo && r.dateTo !== r.dateFrom ? ' – ' + esc(r.dateTo) : ''}</span><span>${pill(st[0], old ? 'err' : st[1])}</span></div>`; }).join('')}</div>` : empty('inbox', 'Nessuna richiesta in questo elenco.', 'ok'))}
-        ${note('Le richieste si approvano dall’Area coordinatore dell’app. Qui controlli quelle ferme da troppo tempo.')}`;
+        ${card('', '', L.length ? `<div class="tbl"><div class="tr th"><span>Chi</span><span>Cosa</span><span>Per quando</span><span>Stato</span></div>${L.map(r => { const st = reqState(r), old = st[1] === 'warn' && Date.now() - ms(r.timestamp) > PA.limits.reqWarnD * 864e5; return `<div class="tr"><span>${who(r.k, r.name || '')} ${teamTag(r.k)}<small>inviata ${ago(ms(r.timestamp))}</small></span><span>${esc(REQ_LABELS[r.type] || r.type || '')}${r.swapWith || r.colleague || r.with ? `<small>con ${esc(nice(r.swapWith || r.colleague || r.with))}</small>` : ''}</span><span>${reqDate(r.dateFrom)}${r.dateTo && r.dateTo !== r.dateFrom ? ' – ' + reqDate(r.dateTo) : ''}</span><span>${pill(st[0], old ? 'err' : st[1])}</span></div>`; }).join('')}</div>` : empty('inbox', 'Nessuna richiesta in questo elenco.', 'ok'))}
+        ${note('Le richieste si approvano dall’Area coordinatore dell’app. Qui controlli quelle ferme da troppo tempo. «Da gestire» vuol dire che nei turni non c’è ancora: il portale guarda le caselle vere, non solo il segno sulla richiesta.')}`;
 }
 
 // ── impostazioni ──
