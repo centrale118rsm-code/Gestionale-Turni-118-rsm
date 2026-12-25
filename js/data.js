@@ -6,6 +6,7 @@ function reqState(r) {
     if(r.obscured) return ['nascosta / rifiutata', 'muted'];
     if(r.insertedInShifts) return ['inserita nei turni', 'ok'];
     if(r.type === 'copertura_reperibilita' && r.autoApplied !== false) return ['cessione automatica', 'info'];
+    if(['no', 'rifiutata'].includes(r.headNurseApproval)) return ['non autorizzata', 'muted'];   // la caposala ha detto no: non c'è niente da inserire
     if(r.found) return r.found;   // le app non lo scrivono sempre sulla richiesta: qui conta quello che c'è nei turni (reqVerify)
     return ['da gestire', 'warn'];
 }
