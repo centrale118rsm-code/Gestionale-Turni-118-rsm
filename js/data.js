@@ -6,7 +6,46 @@ function reqState(r) {
     if(r.obscured) return ['nascosta / rifiutata', 'muted'];
     if(r.insertedInShifts) return ['inserita nei turni', 'ok'];
     if(r.type === 'copertura_reperibilita' && r.autoApplied !== false) return ['cessione automatica', 'info'];
+    if(['no', 'rifiutata'].includes(r.headNurseApproval)) return ['non autorizzata', 'muted'];   // la caposala ha detto no: non c'è niente da inserire
+    if(r.found) return r.found;   // le app non lo scrivono sempre sulla richiesta: qui conta quello che c'è nei turni (reqVerify)
     return ['da gestire', 'warn'];
+}
+
+// ── richieste senza il segno «inserita»: si guarda se sono già nei turni veri (25/12/2026, Mat) ──
+// Autisti: il cambio turno passa da solo con un documento turno_overrides/<id richiesta> e la richiesta non viene segnata.
+// Assenze e cambi degli infermieri: si leggono le caselle dei giorni chiesti. Sola lettura, e solo per le richieste rimaste.
+const REQ_SUB = { ferie: 'f', ferie_anno_prec: 'v', permesso: 'p', permesso_notte: 'pn', recupero_ore: 'r', permesso_studio: 'c', permesso_sportivo: 's', permesso_lutto: 'l', permesso_matrimonio: 'a', aspettativa: 'e', permesso_sindacale: 'ps' };
+const REQ_MESI = ['GENNAIO', 'FEBBRAIO', 'MARZO', 'APRILE', 'MAGGIO', 'GIUGNO', 'LUGLIO', 'AGOSTO', 'SETTEMBRE', 'OTTOBRE', 'NOVEMBRE', 'DICEMBRE'];
+const reqFound = {};          // già trovate nei turni in questa apertura: non si rileggono
+function reqDays(r) {
+    const re = /^\d{4}-\d\d-\d\d$/, a = r.dateFrom, b = re.test(r.dateTo || '') ? r.dateTo : a, out = []; if(!re.test(a || '')) return out;
+    for(const d = new Date(a + 'T12:00:00'); ymd(d) <= b && out.length < 120; d.setDate(d.getDate() + 1)) out.push(ymd(d));
+    return out;
+}
+// cell(nome, giorno) = casella vera; swap = c'è il documento dello scambio; how = registro delle Automatiche
+function reqCompare(k, r, cell, swap, how) {
+    if(how === 'no' || how === 'annullata') return null;
+    if(how === 'auto' || how === 'mano') return ['passata in automatico', 'info'];
+    if(k === 'aut' && /^cambio_(turno|riposo)$/.test(r.type)) return swap ? ['passata in automatico', 'info'] : null;
+    const days = reqDays(r), base = c => c && !String(c.subV || '').trim() ? String(c.v || '').split('/')[0].trim().toUpperCase() : '';
+    if(r.type === 'cambio_turno') {
+        const a = String(r.myShift || '').toUpperCase(), b = String(r.otherShift || '').toUpperCase(); if(!days.length || !a || !b || a === b) return null;
+        return base(cell(r.name, days[0])) === b && (!r.swapWith || base(cell(r.swapWith, days[0])) === a) ? ['già nei turni', 'info'] : null;
+    }
+    const sub = REQ_SUB[r.type]; if(!sub || r.timeSlot || !days.length) return null;
+    let ok = 0, miss = 0;
+    days.forEach(d => { const c = cell(r.name, d); if(c && String(c.subV || '').trim().toLowerCase() === sub) ok++; else if(!/^(R|S|SM)$/.test(base(c))) miss++; });   // riposi e smonti in mezzo non si contano
+    return !ok ? null : miss ? [`nei turni solo in parte: ${miss === 1 ? 'manca 1 giorno' : 'mancano ' + miss + ' giorni'}`, 'warn'] : ['già nei turni', 'ok'];
+}
+async function reqVerify(k, list) {
+    const open = list.filter(r => { const f = reqFound[k + PA.mode[k] + r.id]; if(f) r.found = f; return reqState(r)[1] === 'warn'; }); if(!open.length) return;
+    const db = await fdb(T(k).fb), months = {}, swaps = {};
+    const reg = await safe((await cfgDoc(k, 'automazioni_fatte')).get()), done = reg && reg.exists ? (reg.data() || {}).r || {} : {};
+    const isSwap = r => k === 'aut' && /^cambio_(turno|riposo)$/.test(r.type), need = new Set(open.filter(r => !isSwap(r) && (REQ_SUB[r.type] || r.type === 'cambio_turno')).flatMap(r => reqDays(r).map(d => d.slice(0, 7))));
+    await Promise.all([...need].map(async m => { const d = await safe((await cfgDoc(k, 'turni_' + m)).get()), o = months[m] = {}; if(d && d.exists) Object.entries((d.data() || {}).cells || {}).forEach(([key, c]) => { const i = key.indexOf('__'); o[nameKey(key.slice(0, i)) + key.slice(i)] = c; }); })
+        .concat(open.filter(isSwap).map(async r => { const d = await safe(db.collection('turno_overrides').doc(r.id).get()); swaps[r.id] = !!(d && d.exists); })));
+    const cell = (n, d) => (months[d.slice(0, 7)] || {})[nameKey(n) + '__' + REQ_MESI[+d.slice(5, 7) - 1] + '-' + (+d.slice(8))];
+    open.forEach(r => { const f = reqCompare(k, r, cell, swaps[r.id], (done[r.id] || {}).how); if(!f) return; r.found = f; if(f[1] !== 'warn') reqFound[k + PA.mode[k] + r.id] = f; });
 }
 
 // aperture dell'app, nello stesso formato per le due squadre
@@ -63,13 +102,15 @@ async function loadTeam(k, light) {
                 if(!s.ver && s.errors[0] && s.errors[0].ver) s.ver = s.errors[0].ver;
             }); });
         }
+        const requests = req ? req.docs.map(d => Object.assign({ id: d.id }, d.data())) : [];
+        await safe(reqVerify(k, requests));
         PA.data[k] = {
             at: Date.now(), ok: !!(sess || set), sessionsOk: !!sess,
             sessions, real: sessions.filter(s => !isTestSess(s)),
             identities, settings: S, releases: S.identityReleases || {}, errResolved: S.adminErrorsResolved || {},
             subs: push && push.exists ? Object.entries((push.data() || {}).subs || {}).map(([id, s]) => Object.assign({ id }, s)) : [], pushOk: !!push,
             snaps: snap && snap.exists ? Object.entries((snap.data() || {}).items || {}).map(([id, v]) => Object.assign({ id }, v)) : [],
-            requests: req ? req.docs.map(d => Object.assign({ id: d.id }, d.data())) : [],
+            requests,
             consumi: cons && cons.exists ? cons.data() || {} : null,
             logs: logs.map((x, i) => ({ date: dates[i], entries: x && x.exists ? Object.entries((x.data() || {}).entries || {}).map(([id, e]) => Object.assign({ id }, e)) : [] }))
         };
