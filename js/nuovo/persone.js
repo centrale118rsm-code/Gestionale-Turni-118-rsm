@@ -37,7 +37,7 @@ function personSum(k, p, an, acc, ph) {
 function personAcc(k, p, acc) {
     const out = acc.out || {}, linked = ((PA.acctDevs || {})[k + '|' + p.name] || []).filter(d => !out[d.uid]);
     return `<div class="grid2">${card('Password', '', `<p class="muted">Password: ${acc.blocked ? 'account bloccato' : acc.h ? 'scelta da ' + esc(nice(p.name)) : 'ancora quella provvisoria (118)'}${acc.fam ? ' · accesso familiare attivo' : ''}</p><div class="acts">${acctBtns(k, p.name, acc)}<button class="btn sm" onclick="releaseName('${k}',${jsq(p.name)})">Libera il nome in «Chi sei?»</button></div>`)}
-            ${card('Telefoni collegati all’account', '', linked.length ? linked.map(d => `<div class="rowi">${ico('smartphone')}<div><b>${esc(d.dev)}</b><small>app ${esc(TEAMS[d.app] ? TEAMS[d.app].name.toLowerCase() : d.app || '')} · visto ${ago(d.at)}</small></div></div>`).join('') : empty('smartphone', 'Nessun telefono collegato.'))}</div>`;
+            ${card('Telefoni collegati all’account', '', linked.length ? linked.map(d => devRow(k, p.name, d)).join('') : empty('smartphone', 'Nessun telefono collegato.'))}</div>`;
 }
 function personApp(k, p) {
     const steps = p.sess.flatMap(stepsOf), ss = p.sess.slice().sort((a, b) => b.start - a.start);
@@ -81,7 +81,7 @@ function personStory(p) {
 }
 
 // ── password e blocchi ──
-const acctBtns = (t, n, r) => `<button class="btn sm" onclick="acctResetAsk('${t}',${jsq(n)})">Riporta a 118</button><button class="btn sm ${r.blocked ? '' : 'danger-ghost'}" onclick="acctBlockAsk('${t}',${jsq(n)},${!r.blocked})">${r.blocked ? 'Sblocca' : 'Blocca'}</button>${r.fam ? `<button class="btn sm" onclick="acctFamOffAsk('${t}',${jsq(n)})">Togli familiare</button>` : ''}`;
+const acctBtns = (t, n, r) => r.left ? leftBtn(t, n, r) : `<button class="btn sm" onclick="acctResetAsk('${t}',${jsq(n)})">Riporta a 118</button><button class="btn sm ${r.blocked ? '' : 'danger-ghost'}" onclick="acctBlockAsk('${t}',${jsq(n)},${!r.blocked})">${r.blocked ? 'Sblocca' : 'Blocca'}</button>${r.fam ? `<button class="btn sm" onclick="acctFamOffAsk('${t}',${jsq(n)})">Togli familiare</button>` : ''}${leftBtn(t, n, r)}`;
 // chi è dell'altra squadra ma apre anche questa app (Barbieri): l'app gli crea qui il codice familiare, senza password. Non è un account
 const acctGhost = (t, n) => { const R = PA.acct.roster && PA.acct.roster[t], o = acctRec(t === 'aut' ? 'inf' : 'aut', n); return Array.isArray(R) && !R.includes(n) && !acctRec(t, n).h && !acctRec(t, n).blocked && !!o.h; };
 function page_account() {

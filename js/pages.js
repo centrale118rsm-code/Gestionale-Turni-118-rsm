@@ -187,7 +187,7 @@ function page_copie() {
     const l = D.snaps.slice().sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
     return `<div class="kpis">${kpi('backup', l.length, 'Copie salvate', '', 'info')}${kpi('schedule', l[0] ? ago(ms(l[0].createdAt)) : '—', 'Ultima copia', '', l[0] && Date.now() - ms(l[0].createdAt) < PA.limits.backupWarnD * 864e5 ? 'ok' : 'warn')}</div>
         ${card('Elenco', 'list', l.length ? `<div class="tbl"><div class="tr th"><span>Copia</span><span>Tipo</span><span>Quando</span><span>Dimensione</span></div>${l.map(s => `<div class="tr"><span><b>${esc(s.label || s.id.replace(/^snap_/, ''))}</b></span><span>${esc(s.kind || '')}</span><span>${when(ms(s.createdAt))}</span><span class="muted">${s.size ? fmtN(s.size) + ' celle' : ''}</span></div>`).join('')}</div>` : empty('backup', 'Nessuna copia'))}
-        ${note('Il ripristino si fa ancora dall’Area coordinatore dell’app (Dati e backup), che mostra cosa cambia prima di ripristinare.')}`;
+        ${note('Il ripristino si fa dal portale nuovo, in Sistema › Copie di sicurezza.')}`;
 }
 
 // ── Consumi ──

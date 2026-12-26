@@ -2,7 +2,7 @@
 'use strict';
 
 // pagine riprese da vecchio.html: con «Tutti» si vedono una squadra sotto l'altra
-['nomi', 'calendari', 'copie', 'motore', 'consumi', 'notifiche'].forEach(id => { const f = window['page_' + id]; window['page_' + id] = () => multi(f); });
+['nomi', 'calendari', 'motore', 'consumi', 'notifiche'].forEach(id => { const f = window['page_' + id]; window['page_' + id] = () => multi(f); });
 const modPage = page_registro;
 page_registro = function() { PA.mod.team = PA.scope === 'tutti' ? 'all' : PA.scope; return `<div class="no-seg1">${modPage()}</div>`; };
 modSet = function(f, v) { PA.mod[f] = v; if(f === 'days') PA.mod.open.clear(); rerender(); };

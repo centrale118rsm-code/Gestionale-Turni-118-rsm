@@ -113,5 +113,5 @@ function page_regole() {
     return top + (R.onlyPortal ? `<div class="banner info"><div><b>Queste regole valgono solo nel portale</b><small>Il Firebase degli infermieri non le accetta ancora nel documento dell’app: vanno pubblicate le sue regole di sicurezza aggiornate.</small></div></div>` : '')
         + card('', '', rows)
         + `<details class="fold"><summary>Fuori dalla classifica: non servono a creare i turni (${AR_OTHER.length})</summary>${AR_OTHER.map(id => BB_BY[id]).filter(Boolean).map(x => `<div class="rowi"><div><b>${esc(x.s)}</b><small>${esc(x.t)}</small></div></div>`).join('')}</details>`
-        + note('Quando due regole si scontrano vince quella più in alto. Tocca una regola per leggere perché sta in quel punto, spostarla o cambiarle livello. L’ordine è uno per squadra ed è lo stesso dell’Area admin dell’app.');
+        + note('Quando due regole si scontrano vince quella più in alto. Tocca una regola per leggere perché sta in quel punto, spostarla o cambiarle livello. L’ordine è uno per squadra ed è quello che segue anche «Genera turni» nell’app.');
 }
