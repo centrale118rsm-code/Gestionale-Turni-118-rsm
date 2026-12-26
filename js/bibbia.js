@@ -45,7 +45,7 @@ const BB_CAT = [
 ];
 const BB_BY = {}; BB_CAT.forEach(x => BB_BY[x.id] = x);
 // richieste automatiche: da qui si cambiano solo ferie e permessi (valgono per le richieste nuove);
-// cessioni e cambi si cambiano dall'app, che prima "congela" quelle già entrate nei turni
+// cessioni e cambi in js/nuovo/strumenti.js, che prima "congela" quelle già entrate nei turni
 const AU_LBL = { copertura_reperibilita: ['Cessione di reperibilità', 'rep'], cambio_turno: ['Cambio turno', 'rep'], cambio_riposo: ['Cambio riposo', 'rep'],
     ferie: ['Congedo ordinario (ferie)', 'abs'], ferie_anno_prec: ['Ferie dell’anno prima', 'abs'], permesso: ['Permesso straordinario', 'abs'], permesso_notte: ['Permesso notte', 'abs'],
     recupero_ore: ['Recupero ore', 'abs'], permesso_studio: ['Permesso studio', 'abs'], permesso_sportivo: ['Permesso sportivo', 'abs'], permesso_lutto: ['Permesso lutto', 'abs'],
@@ -107,9 +107,9 @@ function page_bibbia() {
     const tipi = (D.au && D.au.tipi) || {}, auOn = t => tipi[t] && typeof tipi[t].on === 'boolean' ? tipi[t].on : !!AU_DEF_ON[t];
     const au = Object.keys(AU_LBL).filter(t => !(PA.team === 'inf' && t === 'cambio_riposo')).map(t => { const [l, g] = AU_LBL[t], on = auOn(t);
         return `<div class="bb-row ${on ? '' : 'off'}"><div class="bb-t"><b>${l}</b><small>${on ? 'Passa da sola nei turni' : 'La inserisce il coordinatore'}${tipi[t] && tipi[t].by ? ' · ' + esc(String(tipi[t].by).split(' · ')[0]) : ''}</small></div>
-            <div class="bb-act">${g === 'rep' ? `<span class="pill">${on ? 'sì' : 'no'} · si cambia dall’app</span>` : `<label class="sw"><input type="checkbox" ${on ? 'checked' : ''} onchange="auSet('${t}',this.checked)"><span></span></label>`}</div></div>`; }).join('');
-    return note('Le stesse dell’<b>Area admin</b> delle app turni (password 1993): quello che cambi qui lo vedono anche lì, e viceversa. L’oro vince sull’argento, l’argento sul bronzo; nello stesso livello vince quella più in alto.')
+            <div class="bb-act">${g === 'rep' ? `<span class="pill">${on ? 'sì' : 'no'} · dal portale nuovo</span>` : `<label class="sw"><input type="checkbox" ${on ? 'checked' : ''} onchange="auSet('${t}',this.checked)"><span></span></label>`}</div></div>`; }).join('');
+    return note('Le usa anche «Genera turni» nelle app. L’oro vince sull’argento, l’argento sul bronzo; nello stesso livello vince quella più in alto.')
         + card('Bibbia delle necessità', 'menu_book', rows + `<div class="row-act"><button class="btn" onclick="bbAdd()">${ico('add')}Aggiungi necessità</button><button class="btn ghost" onclick="bbLoad(true)">${ico('refresh')}Aggiorna</button></div>`)
-        + card('Richieste automatiche', 'bolt', au + note('Ferie e permessi: valgono per le richieste che arrivano da adesso. Cessioni e cambi si cambiano dall’app (Area admin › Richieste), che sistema anche quelle già entrate nei turni.'))
-        + note('La <b>creazione automatica dei turni</b> si fa dall’app (Area admin › Creazione), perché serve il calendario davanti.');
+        + card('Richieste automatiche', 'bolt', au + note('Ferie e permessi: valgono per le richieste che arrivano da adesso. Cessioni e cambi si cambiano dal portale nuovo, in Turni › Richieste automatiche.'))
+        + note('La <b>creazione automatica dei turni</b> si fa dal portale nuovo, in Turni automatici.');
 }

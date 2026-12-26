@@ -22,11 +22,15 @@ const MENU = [
         ['persone', 'Schede operatori', 'badge', 'Tutto di una persona in un posto solo', 'A'],
         ['account', 'Password e familiari', 'key', 'Riporta a 118, blocca, familiari collegati', 'A'],
         ['telefoni', 'Telefoni collegati', 'smartphone', 'Tutti i telefoni che entrano nelle app', 'A'],
+        ['limite', 'Limite e chi non lavora più', 'phonelink_lock', 'Quanti dispositivi a persona e chi non deve più entrare', ''],
         ['nomi', 'Nomi occupati', 'person_off', 'Libera un nome rimasto preso su un altro telefono', 'A']]]] },
-    { id: 'turni', ic: 'calendar_month', l: 'Turni', d: 'Richieste, cambi e chi ha modificato cosa', g: [['', [
+    { id: 'turni', ic: 'calendar_month', l: 'Turni', d: 'Richieste, ferie e chi ha modificato cosa', g: [['', [
         ['richieste', 'Richieste', 'inbox', 'Ferie, permessi e cambi chiesti dagli operatori', 'A'],
         ['registro', 'Modifiche ai turni', 'history', 'Chi ha cambiato quale turno, e quando', 'A'],
-        ['autoreq', 'Richieste automatiche', 'bolt', 'Quali richieste entrano da sole nei turni', 'O']]]] },
+        ['autoreq', 'Richieste automatiche', 'bolt', 'Quali richieste entrano da sole nei turni', 'O'],
+        ['ferie', 'Regole ferie', 'beach_access', 'Quanti assenti insieme e periodi bloccati', 'O'],
+        ['desiderate', 'Ferie desiderate', 'event_available', 'Chi le ha scritte e quanti giorni ha chiesto', 'O'],
+        ['insieme', 'Chi lavora con chi', 'diversity_3', 'Quanti turni fa ognuno con ogni collega', 'O']]]] },
     { id: 'auto', ic: 'auto_fix_high', l: 'Turni automatici', sh: 'Crea turni', d: 'Crea i turni in automatico e decidi le regole', g: [['', [
         ['crea', 'Crea i turni', 'auto_fix_high', 'Fai una prova, guardala, poi mettila nei turni', 'O'],
         ['regole', 'Regole e importanza', 'format_list_numbered', 'Quale regola vince quando due si scontrano', 'O'],
@@ -38,15 +42,20 @@ const MENU = [
         ['gsalva', 'Gettoni', 'savings', 'Quanti ori ha ognuno, quanti ne riceve e ne spende', 'A'],
         ['gclassifiche', 'Classifiche e coppe', 'leaderboard', 'I record di ogni gioco e le sfide finite', 'A'],
         ['gregole', 'Regole del Derby', 'tune', 'Accendi o spegni i giochi, gettoni al giorno', '']]], ['Notti', [
-        ['ruota', 'Ruota della sfiga', 'casino', 'Quante volte prima, di mezzo e ultima fascia', 'A']]]] },
+        ['ruota', 'Ruota della sfiga', 'casino', 'Quante volte prima, di mezzo e ultima fascia', 'A']]], ['App autisti', [
+        ['scherzo', 'Scherzo', 'celebration', 'Scritte e disegni a sorpresa nell’app di una persona', '']]]] },
     { id: 'sistema', ic: 'monitor_heart', l: 'Sistema', d: 'Se le app funzionano, errori e impostazioni', g: [['Le app funzionano?', [
         ['panoramica', 'Controlli', 'fact_check', 'Tutto quello che deve funzionare, in un elenco', 'A'],
         ['errori', 'Errori sui telefoni', 'bug_report', 'Cosa si è rotto, a chi e quando', 'A']]], ['Servizi', [
         ['notifiche', 'Notifiche', 'notifications', 'Chi le riceve e chi no', 'A'],
         ['calendari', 'Calendari Google', 'event', 'I calendari dei turni di ognuno', 'A'],
-        ['copie', 'Copie di sicurezza', 'cloud_done', 'Le copie salvate dei turni', 'A'],
+        ['copie', 'Copie di sicurezza', 'cloud_done', 'Fai, scarica o ripristina una copia dei turni', 'O'],
         ['motore', 'Motore', 'smart_toy', 'Il programma che manda notifiche e calendari', 'A'],
-        ['consumi', 'Consumi Firebase', 'monitoring', 'Letture al giorno', 'A']]], ['Questo portale', [
+        ['consumi', 'Consumi Firebase', 'monitoring', 'Letture al giorno', 'A']]], ['Come sono fatte le app dei turni', [
+        ['appimp', 'Coordinatore e minimi', 'supervisor_account', 'Chi riceve le richieste e quanti servono per turno', 'O'],
+        ['codici', 'Caselle personalizzate', 'dashboard_customize', 'Nuove sigle da mettere nel calendario', 'O'],
+        ['aspetto', 'Colori, nomi e orari', 'palette', 'Come si vedono i turni nell’app', 'O'],
+        ['appavvisi', 'Avvisi e password dell’app', 'campaign', 'Messaggi che compaiono all’apertura', 'O']]], ['Questo portale', [
         ['diario', 'Cosa è stato fatto da qui', 'receipt_long', 'Le azioni fatte dal portale', ''],
         ['impostazioni', 'Impostazioni', 'settings', 'App ufficiali o di prova, avvisi, uscita', '']]]] }
 ];

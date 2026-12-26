@@ -205,3 +205,15 @@ button.kpi { display: flex; align-items: flex-start; }
 .modal-card .modal-act { flex-wrap: wrap; }
 .ac-warn { display: flex; gap: 12px; padding: 14px 16px; margin: 0 0 14px; border-radius: 12px; border: 1px solid var(--line-2); background: #e3efee; } .ac-warn b { display: block; font: 600 17px/1.3 var(--cond); } .ac-warn p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
 .ac-warn.live { background: #fdecec; border: 2px solid #dc2626; color: #7f1d1d; } .ac-warn.live p { color: inherit; }
+
+/* strumenti arrivati dalle app dei turni (26/12) */
+.st-w { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--text-2); } .st-w.live { color: var(--err); } .err-t { color: var(--err); font-size: 14px; margin: 8px 0; }
+.row-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.ac-f input[type=number] { width: 92px; } .ac-f input[type=color], .st-cols input { width: 56px; height: 42px; padding: 3px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); } .ac-f .sel { min-height: 42px; font-size: 16px; } .ac-f label { min-width: 0; } .ac-f label > input:not([type]) { max-width: 100%; }
+.st-cell { display: inline-flex !important; flex-direction: column; align-items: center; justify-content: center; min-width: 92px; min-height: 46px; padding: 4px 8px; border-radius: 6px; font-size: 13px !important; font-weight: 700; line-height: 1.15; text-align: center; } .rowi .st-cell small, .st-cell small { color: inherit; font-size: 11px; font-weight: 500; }
+.st-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 16px; } .st-cols label { display: flex; align-items: center; gap: 10px; font-size: 14.5px; } .st-cols small { display: block; color: var(--text-3); font-size: 13px; }
+.st-n { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 16px; } .st-n input { width: 100%; }
+.st-av { padding: 12px 0; border-bottom: 1px solid var(--line-2); } .st-ta span { display: block; color: var(--text-2); font-size: 14px; margin: 10px 0 4px; } .st-ta textarea { width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: inherit; }
+.st-chk { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 2px 12px; } .st-chk .chkbox { min-height: 40px; font-size: 14.5px; } .st-chk input, .st-av .chkbox input { width: 20px; height: 20px; accent-color: var(--accent); }
+.st-pw .bar.hi i { background: #c2570c; } .st-pw .bar.lo i { background: #2a63d4; } .st-t .hi { color: #c2570c; font-weight: 700; } .st-t .lo { color: #2a63d4; font-weight: 700; } html[data-tema=scuro] .st-t .hi { color: #f59a5b; } html[data-tema=scuro] .st-t .lo { color: #8db2ff; }
+@media (max-width: 640px) { .st-pr, .st-cp { flex-wrap: wrap; } .st-pr > div:first-child, .st-cp > div { flex: 1 1 100%; } }
