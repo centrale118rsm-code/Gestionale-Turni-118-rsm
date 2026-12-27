@@ -11,6 +11,7 @@ const acCur = () => acOf(PA.team);
 const acToday = () => ymd(new Date());
 const acNice = iso => { const d = AutoMotore.dateOf(iso); return d.getDate() + ' ' + d.toLocaleDateString('it-IT', { month: 'long' }) + ' ' + d.getFullYear(); };
 const acShort = iso => { const d = AutoMotore.dateOf(iso); return MOD_WD[d.getDay()] + ' ' + d.getDate() + ' ' + MOD_MS[d.getMonth()]; };
+const acRepN = r => Object.keys(r.rep || {}).length;
 const acName = (S, id) => nice((S.ops.find(o => o.id === id) || {}).name || id);
 const acMonths = (a, b) => { const out = []; for(let [y, m] = a.split('-').map(Number); y + '-' + String(m).padStart(2, '0') <= b.slice(0, 7); m === 12 ? (y++, m = 1) : m++) out.push(y + '-' + String(m).padStart(2, '0')); return out; };
 // chiave di una casella, come nelle app: NOME__MESE-giorno
@@ -33,11 +34,12 @@ async function acLoad(k, force) {
             const now = new Date(), b5 = ymd(new Date(now.getFullYear(), now.getMonth() - 5, 1)), jan = now.getFullYear() + '-01-01', first = b5 < jan ? b5 : jan, last = (now.getFullYear() + 1) + '-12-31', M = acMonths(first, last);
             const set = await (await cfgDoc(k, 'settings')).get({ source: 'server' }), C = set.exists ? set.data() : {};
             const docs = await Promise.all(M.map(async ym => (await cfgDoc(k, 'turni_' + ym)).get({ source: 'server' })));
+            const rd = await (await cpRepDoc(k)).get({ source: 'server' }), rep = Object.assign({}, rd.exists && rd.data().turni); Object.keys(rep).forEach(d => { if(!rep[d]) delete rep[d]; });
             const cells = {}; docs.forEach((d, i) => { if(d.exists) acCells(M[i], d.data(), cells); });
             const oc = C.operatorConfig || {}, hid = n => { const h = (oc.hidden || {})[n]; return h && !(h.until && acToday() > h.until); }, names = (oc.baseNames || []).concat((oc.added || []).map(o => String(o && o.name || '').trim().toUpperCase()));
             const D = AR_TEAM[k], ops = [...new Set(names)].filter(n => n && !(oc.removed || {})[n] && !hid(n)).map(id => ({ id, name: (C.nameOverrides || {})[id] || id, contract: Number((oc.contract || {})[id]) || 36 }));
             const ord = (oc.order || []); ops.sort((a, b) => (ord.indexOf(a.id) + 1 || 999) - (ord.indexOf(b.id) + 1 || 999));
-            A.S = { ops, cells, first, last, cov: Object.assign({}, D.cov, C.coverageMin || {}), maxFerie: D.maxFerie, diurni: D.diurni, custom: C.customCodes || {} };
+            A.S = { ops, cells, rep, first, last, cov: Object.assign({}, D.cov, C.coverageMin || {}), maxFerie: D.maxFerie, diurni: D.diurni, custom: C.customCodes || {} };
             A.year = C.activeYear || now.getFullYear(); A.fire = C.dataSource === 'firebase'; A.at = Date.now();
             acSetup(k); A.res = A.chk = null;
         } catch(e) { console.warn('Turni automatici:', e); A.err = e.code || e.message; A.wait = null; }
@@ -58,7 +60,7 @@ let acW = null;
 function acRunWorker(what, S, tick) {
     if(acW) acW.terminate();
     return new Promise((ok, no) => {
-        const w = acW = new Worker('js/auto/worker.js?v=1'), end = () => { w.terminate(); if(acW === w) acW = null; };
+        const w = acW = new Worker('js/auto/worker.js?v=2'), end = () => { w.terminate(); if(acW === w) acW = null; };
         w.onmessage = e => { const m = e.data; if(m.p !== undefined) { tick && tick(m.p); return; } end(); m.err ? no(new Error(m.err)) : ok(m.ok); };
         w.onerror = e => { end(); no(new Error(e.message || 'il motore non si è avviato')); };
         w.postMessage({ what, S });
@@ -70,7 +72,7 @@ async function acTry() {
         await Promise.all([acLoad(k, true), arLoad(k)]); if(A.err) throw new Error(A.err);
         const R = PA.ar[arKey(k)]; if(R.err) throw new Error('regole non lette: ' + R.err);
         const g = acRange(k); if(!g) throw new Error('scegli un periodo valido');
-        const L = arList(k), S = Object.assign({}, A.S, g, { order: L.map(x => ({ id: x.id, on: x.on })) });
+        const L = arList(k), S = Object.assign({}, A.S, g, A.toMode === 'mese' || A.from ? {} : { repFrom: [g.from, AutoMotore.firstRep(A.S, AutoMotore.addDays(acToday(), 1))].filter(Boolean).sort()[0] }, { order: L.map(x => ({ id: x.id, on: x.on })) });
         const res = await acRunWorker('create', S, p => { A.prog = p; const b = $('#ac-bar'); if(b) b.style.width = Math.round(p * 100) + '%'; });
         A.res = Object.assign(res, { S, sig: arSig(L), at: Date.now(), key: arKey(k) }); A.month = g.from.slice(0, 7);
     } catch(e) { console.error(e); toast('Prova non riuscita: ' + e.message, true); }
@@ -107,22 +109,24 @@ function acWarn(k, short) {
         : `«Metti nei turni» scrive nel calendario vero degli ${who}: lo vedono tutti subito.` + (acShared(k) ? ' Anche se il portale è su «Prova», perché le due app usano gli stessi turni.' : '');
     return `<div class="ac-warn${live ? ' live' : ''}" role="note">${ico(live ? 'warning' : 'info')}<div><b>${h}</b><p>${t}</p>${short ? '' : '<p>«Prova la creazione» invece non scrive niente: usala quanto vuoi.</p>'}</div></div>`;
 }
+const nRepOk = r => acRepN(r) ? ` e ${fmtN(acRepN(r))} reperibilità` : '';
 async function acWrite() {
     const k = PA.team, A = acOf(k), r = A.res; if(!r || !r.n || A.busy) return;
     if(r.key !== arKey(k) || r.sig !== arSig(arList(k))) { toast('Le regole sono cambiate dopo questa prova: rifalla.', true); return; }
     if(!A.fire) { toast('Questa app non tiene i turni su Firebase: non posso scrivere.', true); return; }
     const gold = acGold(k, r);
-    if(!(await acPassword('Mettere i turni creati?', `<p><b>${fmtN(r.n)} caselle</b>, dal ${acNice(r.from)} al ${acNice(r.to)}.</p>${acWarn(k, true)}<p>Quello che è già scritto non cambia. Chi ha le notifiche accese riceve un avviso «Nuovi turni».${gold ? ` <b class="err-t">${gold === 1 ? 'Resta' : 'Restano'} ${plur(gold, 'caso', 'casi')} da sistemare a mano</b> nelle regole d’oro.` : ''} Potrai annullare da «Creazioni fatte».</p>`, 'Mettili nei turni'))) return;
+    if(!(await acPassword('Mettere i turni creati?', `<p><b>${fmtN(r.n)} caselle${acRepN(r) ? ` e ${fmtN(acRepN(r))} reperibilità` : ''}</b>, dal ${acNice(r.from)} al ${acNice(r.to)}.</p>${acWarn(k, true)}<p>Quello che è già scritto non cambia. Chi ha le notifiche accese riceve un avviso «Nuovi turni».${gold ? ` <b class="err-t">${gold === 1 ? 'Resta' : 'Restano'} ${plur(gold, 'caso', 'casi')} da sistemare a mano</b> nelle regole d’oro.` : ''} Potrai annullare da «Creazioni fatte».</p>`, 'Mettili nei turni'))) return;
     if(A.res !== r || r.key !== arKey(k) || r.from <= acToday()) { toast('La prova non è più valida: rifalla.', true); return; }
     A.busy = 'write'; rerender();
     try {
-        const db = await fdb(T(k).fb), S = r.S, id = Date.now().toString(36), M = acMonths(AutoMotore.addDays(r.from, -14), r.to), refs = await Promise.all(M.map(ym => cfgDoc(k, 'turni_' + ym))), adm = await arAdmin(k), logRef = await cfgDoc(k, 'log_' + acToday()), now = new Date().toISOString();
+        const db = await fdb(T(k).fb), S = r.S, id = Date.now().toString(36), M = acMonths(AutoMotore.addDays(r.from, -14), r.to), refs = await Promise.all(M.map(ym => cfgDoc(k, 'turni_' + ym))), adm = await arAdmin(k), logRef = await cfgDoc(k, 'log_' + acToday()), now = new Date().toISOString(), repRef = await cpRepDoc(k), nRep = acRepN(r);
         const people = S.ops.map(o => o.id);
         await db.runTransaction(async tx => {
-            const docs = await Promise.all(refs.map(x => tx.get(x))), fresh = {}; docs.forEach((d, i) => { if(d.exists) acCells(M[i], d.data(), fresh); });
+            const [rd, ...docs] = await Promise.all([tx.get(repRef), ...refs.map(x => tx.get(x))]), curRep = (rd.exists && rd.data().turni) || {}, fresh = {}; docs.forEach((d, i) => { if(d.exists) acCells(M[i], d.data(), fresh); });
             // 1. i turni sono ancora quelli della prova?
             let ch = 0; for(let d = AutoMotore.addDays(r.from, -14); d <= r.to; d = AutoMotore.addDays(d, 1)) people.forEach(p => { if(acNorm((fresh[d] || {})[p]) !== acNorm((S.cells[d] || {})[p])) ch++; });
             if(ch) throw new Error(`nel frattempo qualcuno ha cambiato ${plur(ch, 'casella', 'caselle')}. Non ho scritto niente: rifai la prova`);
+            Object.keys(r.rep || {}).forEach(d => { if(curRep[d] || d <= acToday() || !people.includes(r.rep[d])) throw new Error('nel frattempo qualcuno ha messo un reperibile il ' + acShort(d) + '. Non ho scritto niente: rifai la prova'); });
             // 2. solo caselle vuote, da domani in poi
             const by = {}, dash = []; let n = 0;
             Object.entries(r.cells).forEach(([p, row]) => Object.entries(row).forEach(([iso, c]) => {
@@ -132,15 +136,16 @@ async function acWrite() {
             if(n !== r.n) throw new Error('i conti non tornano. Non ho scritto niente');
             // 3. turni, elenco per l'annulla, indice e registro: tutto insieme o niente
             M.forEach((ym, i) => { if(by[ym]) tx.set(refs[i], { cells: by[ym], updatedAt: now }, { merge: true }); });
-            const info = { at: now, by: acWho(), ns: T(k).ns, team: k, from: r.from, to: r.to, n, gold, state: 'scritta' };
-            tx.set(adm.doc('portale_creazione_' + id), Object.assign({ cells: JSON.stringify(by), dash }, info));
+            if(nRep) tx.set(repRef, { turni: r.rep, updatedAt: now }, { merge: true });
+            const info = { at: now, by: acWho(), ns: T(k).ns, team: k, from: r.from, to: r.to, n, nRep, gold, state: 'scritta' };
+            tx.set(adm.doc('portale_creazione_' + id), Object.assign({ cells: JSON.stringify(by), dash, rep: JSON.stringify(r.rep || {}) }, info));
             tx.set(adm.doc('portale_creazioni'), { items: { [id]: info } }, { merge: true });
-            acLog(tx, logRef, 'pa' + id, `Creazione automatica dal portale: ${n} caselle vuote riempite, dal ${acNice(r.from)} al ${acNice(r.to)}`, A.year);
+            acLog(tx, logRef, 'pa' + id, `Creazione automatica dal portale: ${n} caselle vuote riempite${nRep ? ` e ${nRep} reperibilità` : ''}, dal ${acNice(r.from)} al ${acNice(r.to)}`, A.year);
         });
         audit(`Turni automatici: messe ${r.n} caselle dal ${r.from} al ${r.to}`, k);
         // la linea rossa dell'app segna da dove comincia la parte creata (se non riesce, i turni sono comunque a posto)
         cfgDoc(k, 'bibbia_turni').then(async ref => { const d = await ref.get(), l = d.exists && (d.data().gen || {}).linea; if(!l || r.from < l) await ref.set({ gen: { linea: r.from, lineaAt: now, lineaBy: acWho() } }, { merge: true }); }).catch(e => console.warn('Linea rossa:', e.code));
-        A.res = null; A.wait = null; A.list = null; A.busy = false; toast(`${fmtN(r.n)} caselle messe nei turni.`); go('creazioni');
+        A.res = null; A.wait = null; A.list = null; A.busy = false; toast(`${fmtN(r.n)} caselle${nRepOk(r)} messe nei turni.`); go('creazioni');
     } catch(e) { console.error(e); A.busy = false; acRedraw(); acFail('Turni non scritti', e); }
 }
 function acFail(title, e) { const c = e.code || ''; ask(title, c === 'permission-denied' ? 'Firebase ha rifiutato la scrittura: non è cambiato niente.' : c === 'unavailable' ? 'Manca la connessione: non è cambiato niente.' : (e.message || c) + '.', 'Ho capito'); }
@@ -149,23 +154,27 @@ function acFail(title, e) { const c = e.code || ''; ask(title, c === 'permission
 async function acList(k) { const A = acOf(k); A.list = 'wait'; try { const d = await (await arAdmin(k)).doc('portale_creazioni').get(); A.list = Object.entries((d.exists && d.data().items) || {}).map(([id, x]) => Object.assign({ id }, x)).filter(x => x.ns === T(k).ns && x.team === k).sort((a, b) => b.at < a.at ? -1 : 1); } catch(e) { A.list = { err: e.code || e.message }; } acRedraw(); }
 async function acUndo(id) {
     const k = PA.team, A = acOf(k), x = Array.isArray(A.list) && A.list.find(v => v.id === id); if(!x || x.state !== 'scritta' || A.busy) return;
-    if(!(await acPassword('Togliere questi turni?', `<p>Tornano vuote le caselle messe dal portale, dal ${acNice(x.from)} al ${acNice(x.to)}. ${acLive(k) ? 'Cambiano i turni UFFICIALI.' : 'Cambia solo l’app di PROVA.'}</p><p>Restano come sono i giorni già passati, oggi, e le caselle che qualcuno ha cambiato dopo.</p>`, 'Togli i turni creati', true))) return;
-    A.busy = 'undo'; rerender(); let off = 0, kept = 0;
+    if(!(await acPassword('Togliere questi turni?', `<p>Tornano vuote le caselle${x.nRep ? ' e le reperibilità' : ''} messe da questa creazione, dal ${acNice(x.from)} al ${acNice(x.to)}. ${acLive(k) ? 'Cambiano i turni UFFICIALI.' : 'Cambia solo l’app di PROVA.'}</p><p>Restano come sono i giorni già passati, oggi, e le caselle che qualcuno ha cambiato dopo.</p>`, 'Togli i turni creati', true))) return;
+    A.busy = 'undo'; rerender(); let off = 0, kept = 0, offR = 0;
     try {
-        const db = await fdb(T(k).fb), adm = await arAdmin(k), rec = adm.doc('portale_creazione_' + id), M = acMonths(x.from, x.to), refs = await Promise.all(M.map(ym => cfgDoc(k, 'turni_' + ym))), logRef = await cfgDoc(k, 'log_' + acToday()), now = new Date().toISOString();
+        const db = await fdb(T(k).fb), adm = await arAdmin(k), rec = adm.doc('portale_creazione_' + id), M = acMonths(x.from, x.to), refs = await Promise.all(M.map(ym => cfgDoc(k, 'turni_' + ym))), logRef = await cfgDoc(k, 'log_' + acToday()), now = new Date().toISOString(), repRef = await cpRepDoc(k);
         await db.runTransaction(async tx => {
-            off = 0; kept = 0; const [R, ...docs] = await Promise.all([tx.get(rec), ...refs.map(r => tx.get(r))]); if(!R.exists || R.data().state !== 'scritta' || R.data().ns !== T(k).ns) throw new Error('questa creazione è già stata annullata');
+            off = 0; kept = 0; offR = 0; const [R, rd, ...docs] = await Promise.all([tx.get(rec), tx.get(repRef), ...refs.map(r => tx.get(r))]); if(!R.exists || R.data().state !== 'scritta' || R.data().ns !== T(k).ns) throw new Error('questa creazione è già stata annullata');
             const by = JSON.parse(R.data().cells), dash = new Set(R.data().dash || []), wr = [];
             Object.keys(by).forEach(ym => { const i = M.indexOf(ym), cur = docs[i] && docs[i].exists ? docs[i].data().cells || {} : {}, out = {};
                 Object.entries(by[ym]).forEach(([key, v]) => { const iso = ym + '-' + key.slice(key.lastIndexOf('-') + 1).padStart(2, '0'); if(iso <= acToday() || acNorm(cur[key]) !== acNorm(v)) { kept++; return; } out[key] = { v: dash.has(key + '@' + ym) ? '-' : '', subV: '' }; off++; });
                 if(Object.keys(out).length) wr.push([refs[i], out]); });
+            // reperibilità: solo quelle ancora uguali a com’erano state messe e senza cessioni
+            const mine = JSON.parse(R.data().rep || '{}'), RD = rd.exists ? rd.data() : {}, ced = Object.keys(RD.cessioni || {}), outR = {};
+            Object.keys(mine).forEach(d => { const nx = AutoMotore.addDays(d, 1); if(d <= acToday() || (RD.turni || {})[d] !== mine[d] || ced.some(c => [d + '_2', d + '_3', nx + '_0', nx + '_1'].includes(c))) return; outR[d] = ''; offR++; });
+            if(offR) tx.set(repRef, { turni: outR, updatedAt: now }, { merge: true });
             wr.forEach(([ref, cells]) => tx.set(ref, { cells, updatedAt: now }, { merge: true }));
             const st = { state: 'annullata', undoAt: now, off, kept }; tx.set(rec, st, { merge: true }); tx.set(adm.doc('portale_creazioni'), { items: { [id]: st } }, { merge: true });
-            acLog(tx, logRef, 'pu' + id, `Creazione automatica annullata dal portale: ${off} caselle di nuovo vuote${kept ? `, ${kept} lasciate com’erano` : ''}`, A.year || +x.from.slice(0, 4));
+            acLog(tx, logRef, 'pu' + id, `Creazione automatica annullata dal portale: ${off} caselle${offR ? ` e ${offR} reperibilità` : ''} di nuovo vuote${kept ? `, ${kept} caselle lasciate com’erano` : ''}`, A.year || +x.from.slice(0, 4));
         });
         audit(`Turni automatici: annullata la creazione dal ${x.from} al ${x.to} (${off} caselle)`, k);
         cfgDoc(k, 'bibbia_turni').then(async ref => { const d = await ref.get(); if(d.exists && (d.data().gen || {}).linea === x.from) await ref.set({ gen: { linea: '' } }, { merge: true }); }).catch(() => {});
-        toast(`${fmtN(off)} caselle di nuovo vuote${kept ? `, ${fmtN(kept)} lasciate com’erano` : ''}.`);
+        toast(`${fmtN(off)} caselle${offR ? ` e ${fmtN(offR)} reperibilità` : ''} di nuovo vuote${kept ? `, ${fmtN(kept)} lasciate com’erano` : ''}.`);
     } catch(e) { console.error(e); acFail('Annulla non riuscito', e); }
     A.busy = false; A.wait = null; A.res = null; A.list = null; acRedraw();
 }
@@ -173,7 +182,7 @@ function page_creazioni() {
     const k = PA.team, A = acOf(k); if(!A.list) acList(k); if(!A.list || A.list === 'wait') return loading('Leggo le creazioni…');
     if(A.list.err) return empty('error', 'Non riesco a leggere: ' + esc(A.list.err), 'err');
     if(!A.list.length) return empty('event_available', 'Dal portale non sono ancora stati creati turni per questa squadra.');
-    return card('', '', A.list.map(x => { const on = x.state === 'scritta', past = x.to <= acToday(); return `<div class="rowi"><div><b>Dal ${acNice(x.from)} al ${acNice(x.to)}</b><small>${fmtN(x.n)} caselle, messe il ${when(ms(x.at))}</small>${on ? '' : `<small>Annullata il ${when(ms(x.undoAt))}: ${fmtN(x.off)} caselle di nuovo vuote${x.kept ? `, ${fmtN(x.kept)} lasciate com’erano` : ''}</small>`}</div>${on && !past ? `<button class="btn danger-ghost" ${A.busy ? 'disabled' : ''} onclick="acUndo(${jsq(x.id)})">${ico(A.busy ? 'progress_activity' : 'undo', A.busy ? 'spin' : '')}Annulla</button>` : pill(on ? 'conclusa' : 'annullata', on ? 'ok' : '')}</div>`; }).join(''));
+    return card('', '', A.list.map(x => { const on = x.state === 'scritta', past = x.to <= acToday(); return `<div class="rowi"><div><b>Dal ${acNice(x.from)} al ${acNice(x.to)}</b><small>${fmtN(x.n)} caselle${x.nRep ? ` e ${fmtN(x.nRep)} reperibilità` : ''}, messe il ${when(ms(x.at))}</small>${on ? '' : `<small>Annullata il ${when(ms(x.undoAt))}: ${fmtN(x.off)} caselle di nuovo vuote${x.kept ? `, ${fmtN(x.kept)} lasciate com’erano` : ''}</small>`}</div>${on && !past ? `<button class="btn danger-ghost" ${A.busy ? 'disabled' : ''} onclick="acUndo(${jsq(x.id)})">${ico(A.busy ? 'progress_activity' : 'undo', A.busy ? 'spin' : '')}Annulla</button>` : pill(on ? 'conclusa' : 'annullata', on ? 'ok' : '')}</div>`; }).join(''));
 }
 
 // ── pagine ──
@@ -189,7 +198,7 @@ function acRules(k, rep, S, created) {
 }
 const acH = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',');
 function acPeople(rep, S) {
-    return `<div class="ac-sc"><table class="ac-p"><thead><tr><th>Nome</th><th>Notti</th><th>Domeniche libere</th><th>Festivi lavorati</th><th>Mattina + notte</th><th>Saldo ore</th></tr></thead><tbody>${rep.people.map(p => `<tr><th>${esc(acName(S, p.id))}</th><td>${p.nights}</td><td>${p.sun}</td><td>${p.hol} su ${p.holAv}</td><td>${p.mn}</td><td class="${Math.abs(p.end) > 7 ? 'bad' : ''}">${acH(p.end)}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="ac-sc"><table class="ac-p"><thead><tr><th>Nome</th><th>Notti</th><th>Domeniche libere</th><th>Festivi lavorati</th><th>Mattina + notte</th>${rep.people.some(p => p.rep !== undefined) ? '<th>Reperibilità</th><th>di cui festive</th>' : ''}<th>Saldo ore</th></tr></thead><tbody>${rep.people.map(p => `<tr><th>${esc(acName(S, p.id))}</th><td>${p.nights}</td><td>${p.sun}</td><td>${p.hol} su ${p.holAv}</td><td>${p.mn}</td>${p.rep !== undefined ? `<td>${p.learn ? '–' : p.rep}</td><td>${p.learn ? '–' : p.repF}</td>` : ''}<td class="${Math.abs(p.end) > 7 ? 'bad' : ''}">${acH(p.end)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 // calendario di un mese: persone in riga, giorni in colonna. Le caselle create sono piene, quelle già scritte solo contornate
 function acGrid(A, r) {
@@ -197,12 +206,13 @@ function acGrid(A, r) {
     const S = r.S, ym = A.month, y = +ym.slice(0, 4), m = +ym.slice(5), nd = new Date(y, m, 0).getDate(), days = Array.from({ length: nd }, (_, i) => ym + '-' + String(i + 1).padStart(2, '0')), M = acMonths(r.from, r.to), at = M.indexOf(ym);
     const i0 = AutoMotore.dateOf(r.from), idx = d => Math.round((AutoMotore.dateOf(d) - i0) / 864e5), cnt = d => { const i = idx(d); return i >= 0 && r.after.days[i] ? r.after.days[i] : null; }, need = r.after.need, off = d => AutoMotore.dateOf(d).getDay() === 0 || AutoMotore.isHol(d);
     const cls = d => (off(d) ? ' fes' : '') + (d === r.from ? ' cut' : '');
-    const cell = (o, d) => { const n = (r.cells[o.id] || {})[d]; if(n) return `<td class="new${cls(d)}"><span class="mc mc-${n.replace(/\W/g, '')}">${n === 'SM' ? 'S' : n}</span></td>`;
-        const c = (S.cells[d] || {})[o.id]; if(AutoMotore.isFree(c)) return `<td class="${cls(d)}"></td>`; const s = AutoMotore.subOf(c), ab = MOD_SUB[s], v = AutoMotore.rawOf(c), t = ab ? s.toUpperCase() : v.length > 3 ? v.slice(0, 2) + '.' : v; return `<td class="old${cls(d)}" title="${esc(ab || MOD_CODE[v] || v)}">${esc(t)}</td>`; };
+    const isRep = (o, d) => ((r.rep || {})[d] || (S.rep || {})[d]) === o.id ? ' rep' : '';
+    const cell = (o, d) => { const n = (r.cells[o.id] || {})[d]; if(n) return `<td class="new${cls(d)}${isRep(o, d)}"><span class="mc mc-${n.replace(/\W/g, '')}">${n === 'SM' ? 'S' : n}</span></td>`;
+        const c = (S.cells[d] || {})[o.id]; if(AutoMotore.isFree(c)) return `<td class="${cls(d)}"></td>`; const s = AutoMotore.subOf(c), ab = MOD_SUB[s], v = AutoMotore.rawOf(c), t = ab ? s.toUpperCase() : v.length > 3 ? v.slice(0, 2) + '.' : v; return `<td class="old${cls(d)}${isRep(o, d)}" title="${esc(ab || MOD_CODE[v] || v)}">${esc(t)}</td>`; };
     const tot = (f, l, q) => `<tr class="tot"><th>${l}</th>${days.map(d => { const c = cnt(d); return `<td class="${(c && c[f] < q ? 'bad' : '') + cls(d)}">${c ? c[f] : ''}</td>`; }).join('')}</tr>`;
     return `<div class="ac-m"><button class="icon-btn" aria-label="Mese prima" ${at > 0 ? '' : 'disabled'} onclick="acSet('month','${M[at - 1] || ym}')">${ico('chevron_left')}</button><b>${nice(MOD_MONTHS[m - 1])} ${y}</b><button class="icon-btn" aria-label="Mese dopo" ${at < M.length - 1 ? '' : 'disabled'} onclick="acSet('month','${M[at + 1] || ym}')">${ico('chevron_right')}</button></div>
         <div class="ac-sc" id="ac-grid"><table class="ac-g"><thead><tr><th></th>${days.map(d => `<th class="${cls(d)}">${+d.slice(8)}<small>${MOD_WD[AutoMotore.dateOf(d).getDay()][0]}</small></th>`).join('')}</tr></thead><tbody>${S.ops.map(o => `<tr><th>${esc(nice(o.name))}</th>${days.map(d => cell(o, d)).join('')}</tr>`).join('')}${tot('m', 'Mattina', need.M)}${tot('p', 'Pomeriggio', need.P)}${tot('n', 'Notte', need.N)}</tbody></table></div>
-        <div class="lg"><span><span class="mc mc-M">M</span> creato adesso</span><span><span class="ac-old">M</span> già scritto, non cambia</span><span><i style="background:#dc2626;width:3px;height:14px;margin-right:6px;vertical-align:-2px"></i>da qui in poi creati</span></div>`;
+        <div class="lg"><span><span class="mc mc-M">M</span> creato adesso</span><span><span class="ac-old">M</span> già scritto, non cambia</span><span><i class="ac-rk"></i>reperibile</span><span><i style="background:#dc2626;width:3px;height:14px;margin-right:6px;vertical-align:-2px"></i>da qui in poi creati</span></div>`;
 }
 function page_crea() {
     const k = PA.team, A = acOf(k); if(!A.wait && !A.err) acLoad(k); arLoad(k); const R = PA.ar[arKey(k)];
@@ -210,7 +220,7 @@ function page_crea() {
     if(!A.S || (A.loading && !A.busy) || !R || R.loading) return loading('Leggo i turni e le regole…');
     if(R.err) return empty('error', 'Non riesco a leggere le regole: ' + esc(R.err), 'err');
     const S = A.S, g = acRange(k), min = AutoMotore.addDays(acToday(), 1), inn = S.ops.filter(o => o.in), out = S.ops.filter(o => !o.in), r = A.res, dis = A.busy ? 'disabled' : '';
-    const opRow = o => `<label class="ac-op${o.lock ? ' off' : ''}"><input type="checkbox" ${o.in ? 'checked' : ''} ${o.lock || A.busy ? 'disabled' : ''} onchange="acOp(${jsq(o.id)},this.checked)"><span><b>${esc(nice(o.name))}</b>${o.why || o.since ? `<small>${esc(o.why || 'dal ' + acNice(o.since))}</small>` : ''}</span></label>`;
+    const opRow = o => `<label class="ac-op${o.lock ? ' off' : ''}"><input type="checkbox" ${o.in ? 'checked' : ''} ${o.lock || A.busy ? 'disabled' : ''} onchange="acOp(${jsq(o.id)},this.checked)"><span><b>${esc(nice(o.name))}</b>${o.why || o.since || o.learn ? `<small>${esc(o.why || (o.learn ? 'in affiancamento: non conta nella copertura, niente notti né reperibilità' : 'dal ' + acNice(o.since)))}</small>` : ''}</span></label>`;
     let html = acWarn(k) + card('1. Che periodo', '', `<div class="ac-f">${A.toMode === 'mese' ? '' : `<label><span>Dal giorno</span><input type="date" min="${min}" max="${S.last}" value="${A.from || A.first}" ${dis} onchange="acSet('from',this.value)"></label>`}<div><span>${A.toMode === 'mese' ? 'Periodo' : 'Fino a'}</span>${segBtns(A.toMode, [['fine', 'Fine ' + (A.from || A.first || acToday()).slice(0, 4)], ['data', 'Una data'], ['mese', 'Un mese solo']], "acSet('toMode',$)")}</div>${A.toMode === 'mese' ? `<label><span>Mese</span><select class="sel" ${dis} onchange="acSet('mese',this.value)">${acMonths(min, S.last).map(m => `<option value="${m}" ${A.mese === m ? 'selected' : ''}>${nice(MOD_MONTHS[+m.slice(5) - 1])} ${m.slice(0, 4)}</option>`).join('')}</select></label>` : ''}${A.toMode === 'data' ? `<label><span>Ultimo giorno</span><input type="date" min="${A.from || A.first || min}" max="${S.last}" value="${A.to}" ${dis} onchange="acSet('to',this.value)"></label>` : ''}</div>
             <p class="muted">${A.first ? `Da ${acShort(A.first)} ${A.first.slice(0, 4)} in poi c’è ogni giorno qualche casella vuota.` : 'I turni sono già completi fino alla fine del calendario.'}${A.loose.length ? ` Prima ${A.loose.length === 1 ? 'ne resta vuota una sola' : 'ne restano vuote ' + A.loose.length + ' sparse'} (${A.loose.slice(0, 3).map(([d, p]) => esc(acName(S, p)) + ' ' + acShort(d)).join(', ')}${A.loose.length > 3 ? '…' : ''}): non le tocco.` : ''}</p>`)
         + `<details class="fold" ${A.opsOpen ? 'open' : ''} ontoggle="acCur().opsOpen=this.open"><summary>2. Chi partecipa: ${inn.length} su ${S.ops.length}${out.length ? ` (${out.length === 1 ? 'fuori' : 'fuori:'} ${out.map(o => esc(nice(o.name))).join(', ')})` : ''}</summary><div class="ac-ops">${S.ops.map(opRow).join('')}</div><p class="muted">Chi resta fuori conta comunque nella copertura con i turni che ha già.</p></details>`
@@ -218,11 +228,11 @@ function page_crea() {
     if(!r) return html + acSafe();
     if(!r.n) return html + empty('event_available', 'Nel periodo scelto non ci sono caselle vuote da riempire.', 'ok');
     const gold = acGold(k, r), stale = r.sig !== arSig(arList(k)), sw = r.swaps;
-    html += `<div class="kpis">${kpi('', fmtN(r.n), 'caselle create')}${kpi('', plur(gold, 'caso', 'casi'), 'da sistemare nelle regole d’oro', '', gold ? 'err' : 'ok')}${kpi('', sw.length, 'cambi di blocco')}</div>
+    html += `<div class="kpis">${kpi('', fmtN(r.n), 'caselle create')}${acRepN(r) ? kpi('', fmtN(acRepN(r)), 'reperibilità create') : ''}${kpi('', plur(gold, 'caso', 'casi'), 'da sistemare nelle regole d’oro', '', gold ? 'err' : 'ok')}${kpi('', sw.length, 'cambi di blocco')}</div>
         ${card('Come rispetta le regole', '', acRules(k, r.after, r.S, true))}
         ${r.issues.length ? `<details class="fold"><summary>Avvisi del motore (${r.issues.length})</summary><ul class="ac-l">${r.issues.slice(0, 40).map(x => `<li><time>${acShort(x.iso)}</time> ${esc(x.text)}</li>`).join('')}</ul></details>` : ''}
         ${card('Calendario', '', acGrid(A, r))}
-        <details class="fold"><summary>Quanto tocca a ognuno</summary>${acPeople(r.after, r.S)}<p class="muted">Notti, festivi e mattina + notte del periodo creato; domeniche libere da inizio anno. Il saldo ore è a fine periodo e parte da quello che ognuno ha già nei turni scritti.</p></details>
+        <details class="fold"><summary>Quanto tocca a ognuno</summary>${acPeople(r.after, r.S)}<p class="muted">Notti, festivi e mattina + notte del periodo creato; domeniche libere e reperibilità da inizio anno (festive = domeniche e festivi). Il saldo ore è a fine periodo e parte da quello che ognuno ha già nei turni scritti.</p></details>
         ${sw.length ? `<details class="fold"><summary>Chi entra e chi esce dal turno (${sw.length})</summary><ul class="ac-l">${sw.map(x => `<li><time>${acShort(x.iso)}</time> entra ${esc(acName(r.S, x.in))}, esce ${esc(acName(r.S, x.out))}</li>`).join('')}</ul></details>` : ''}
         ${acWarn(k, true)}<section class="card ac-go"><div><b>${stale ? 'Le regole sono cambiate: rifai la prova' : 'Ti va bene così?'}</b><small>Ti chiede ancora la password prima di scrivere.</small></div><button class="btn primary" ${A.busy || stale || !A.fire ? 'disabled' : ''} onclick="acWrite()">${ico('lock')}Metti nei turni</button></section>`;
     return html + acSafe();
