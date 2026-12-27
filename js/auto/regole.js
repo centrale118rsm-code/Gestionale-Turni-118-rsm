@@ -1,4 +1,4 @@
-// ═══ TURNI AUTOMATICI · le regole e la loro importanza (riviste il 24/12/2026) ══════════════════
+// ═══ TURNI AUTOMATICI · le regole e la loro importanza (riviste il 24 e il 27/12/2026) ══════════════════
 // Stesso documento della Bibbia delle app turni (<config>/<ns>bibbia_turni, vedi js/bibbia.js): chi cambia l'ordine qui
 // lo cambia anche nell'Area admin delle app. Qui però restano solo le regole che servono a CREARE i turni; conteggi,
 // promemoria e idee per l'app stanno a parte (AR_OTHER) e non entrano nella classifica.
@@ -11,8 +11,10 @@ const AR_CAT = [
     { id: 'max7', liv: 'oro', st: 'si', s: 'Massimo 7 giorni senza riposo', t: 'Mai più di 7 giorni di lavoro di fila, contando anche lo smonto.', w: 'Stesso motivo: la sicurezza delle persone viene prima della copertura.' },
     { id: 'copertura', liv: 'oro', st: 'si', s: 'Copertura minima', t: 'Ogni giorno almeno il numero minimo di persone di mattina, di pomeriggio e di notte.', w: 'Scende di due posti ma resta oro: vince su tutto il resto. Se non si riesce a coprire un turno senza togliere un riposo, il portale lo segnala e decidi tu.' },
     { id: 'mn-ultima', liv: 'oro', st: 'si', s: 'Mattina + notte solo se serve', t: 'La mattina e la notte nello stesso giorno si usano solo quando non c’è nessun altro per coprire la notte, e a turno fra tutti. Il giorno dopo è sempre smonto.', w: 'Nuova in classifica: me l’hai chiesta il 12 e il 15 dicembre, ma non era scritta fra le regole.' },
+    { id: 'gemelli', liv: 'oro', st: 'si', s: 'Mai due con lo stesso turno', t: 'Due persone non fanno mai gli stessi identici turni per 5 giorni o più. I periodi da turnista già scritti dal coordinatore contano: quel posto non viene dato a un altro.', w: 'Nuova: me l’hai chiesta il 27 dicembre. Gli infermieri sono in 3 a notte, quindi chi fa la notte insieme ha per forza lo stesso giro: fra loro si controllano solo gli altri turni.' },
     { id: 'blocchi5', liv: 'oro', st: 'si', s: 'Blocchi da 5 settimane', t: 'Si sta in turno 5 settimane, poi entra chi non fa turni da più tempo. Un blocco non dura mai più di 5 giorni oltre le 5 settimane.', w: 'Unisce due regole che dicevano la stessa cosa. I blocchi oltre i 40 giorni vengono segnalati.' },
     { id: 'max-ferie', liv: 'oro', st: 'ctl', s: 'Massimo in ferie insieme', t: 'Al massimo 2 autisti o 3 infermieri in ferie lo stesso giorno.', w: 'La creazione non mette ferie, quindi non può romperla: controlla quelle già scritte e te le segnala.' },
+    { id: 'fila', liv: 'argento', st: 'si', s: 'Giorni di fila spezzati', t: 'Al massimo 5 giorni di lavoro di fila, 6 per chi ha un solo riposo a settimana. I riposi si mettono in mezzo e possono stare divisi.', w: 'Nuova: me l’hai chiesta il 27 dicembre. Prende il posto di «Riposi attaccati», che faceva il contrario.' },
     { id: 'riposo-extra', liv: 'argento', st: 'si', s: 'Ore fra −7 e +7', t: 'Un riposo in più a chi supera le 7 ore di credito, uno in meno a chi supera le 7 ore di debito.', w: 'Sale dal 20° posto: hai chiesto che tutto si basi sull’equità, e le ore sono la prima cosa che ognuno controlla.' },
     { id: 'domeniche', liv: 'argento', st: 'si', s: 'Domeniche libere uguali', t: 'Tutti con lo stesso numero di domeniche libere nell’anno, qualunque sia il motivo. La domenica di smonto non è libera.', w: 'Sale dal 14° posto. Prima cinque regole di comodità la bloccavano e le domeniche libere restavano diverse da persona a persona.' },
     { id: 'festivi-media', liv: 'argento', st: 'si', s: 'Festivi equi tra i disponibili', t: 'I festivi si confrontano solo fra chi poteva lavorarli. Chi sceglie le ferie sul festivo non viene compensato e chi ha lavorato non è penalizzato.', w: 'Sale dal 21° posto, accanto alle domeniche.' },
@@ -21,20 +23,19 @@ const AR_CAT = [
     { id: 'festivo', liv: 'argento', st: 'si', s: 'Niente riposo sul festivo', t: 'Il riposo del diurnista non cade su un festivo infrasettimanale.', w: 'Viene dopo l’equità: serve a non sprecare un riposo.' },
     { id: 'max2', liv: 'argento', st: 'si', s: 'Massimo 2 uguali di fila', t: 'Non più di due mattine o due pomeriggi di fila.', w: 'Sta davanti alla regola qui sotto perché conta tutti i giorni, non solo intorno al riposo.' },
     { id: 'mrp', liv: 'argento', st: 'si', s: 'Mattina, riposo, pomeriggio', t: 'Il riposo del diurnista arriva dopo una mattina e prima di un pomeriggio.', w: 'Scende dal 9° posto: resta la regola, ma non deve costare domeniche o ore a qualcuno.' },
-    { id: 'rep-equa', liv: 'argento', st: 'no', s: 'Reperibilità eque', t: 'Reperibilità divise in modo equo, con domeniche e festivi contati a parte.', w: 'Le reperibilità non si creano ancora da sole: si mettono dall’app.' },
-    { id: 'rep-distanza', liv: 'argento', st: 'no', s: 'Reperibilità distanziate', t: 'Almeno 4 giorni fra una reperibilità e l’altra.', w: 'Come sopra.' },
+    { id: 'rep-equa', liv: 'argento', st: 'si', s: 'Reperibilità eque', t: 'Reperibilità divise in modo equo sull’anno, con domeniche e festivi contati a parte. Tocca a chi fa mattina e il giorno dopo fa la notte o il pomeriggio.', w: 'Dal 27 dicembre si creano insieme ai turni.' },
+    { id: 'rep-distanza', liv: 'argento', st: 'si', s: 'Reperibilità distanziate', t: 'Almeno 4 giorni fra una reperibilità e l’altra.', w: 'Vale quando si può: prima viene avere un reperibile ogni giorno.' },
     { id: 'weekend', liv: 'bronzo', st: 'si', s: 'Riposi nel fine settimana', t: 'I riposi dei diurnisti cadono nel fine settimana, a turno, quando la copertura lo permette.', w: 'Scende a bronzo: è una preferenza, l’equità delle domeniche è già sopra.' },
     { id: 'venerdi', liv: 'bronzo', st: 'si', s: 'Riposi anche di venerdì', t: 'I riposi si dividono anche sul venerdì, così la domenica non restano in pochi.', w: 'Resta dov’era.' },
-    { id: 'accorpati', liv: 'bronzo', st: 'si', s: 'Riposi attaccati', t: 'Con due riposi a settimana, meglio due giorni di fila.', w: 'Scende a bronzo: è comodo, ma bloccava lo scambio delle domeniche.' },
     { id: 'dopo-smonto', liv: 'bronzo', st: 'si', s: 'Altro riposo dopo quello dello smonto', t: 'Quando si esce dal turno, il riposo da diurnista si attacca a quello dello smonto.', w: 'Scende a bronzo: è quella che si scontra di più con le altre, e spesso non si può rispettare senza togliere un turno.' },
-    { id: 'isolato', liv: 'bronzo', st: 'no', s: 'Preferenza a chi ha un riposo solo', t: 'A parità, si favorisce chi ha un solo riposo isolato rispetto a chi ne ha due attaccati.', w: 'Scende a bronzo: va nella direzione opposta ai riposi attaccati, le due insieme si annullano.' },
+    { id: 'isolato', liv: 'bronzo', st: 'no', s: 'Preferenza a chi ha un riposo solo', t: 'A parità, si favorisce chi ha un solo riposo isolato rispetto a chi ne ha due attaccati.', w: 'Resta a bronzo: è solo una preferenza.' },
     { id: 'riposo-extra-turnista', liv: 'bronzo', st: 'no', s: 'Riposo extra al turnista', t: 'Un riposo in più anche al turnista che non è reperibile, meglio sul pomeriggio dopo lo smonto.', w: 'Resta dov’era.' },
     { id: 'riposo-spostato', liv: 'bronzo', st: 'si', off: 1, s: 'Riposo spostato alla settimana dopo', t: 'Per chiudere un buco si può spostare un riposo alla settimana dopo.', w: 'Resta spenta: accendila solo se rimangono buchi.' }
 ];
 const AR_BY = {}; AR_CAT.forEach(x => AR_BY[x.id] = x);
 const AR_MERGED = { 'blocchi-ferie': 'blocchi5' };
 // voci della vecchia Bibbia che non servono a creare i turni: restano scritte, fuori dalla classifica
-const AR_OTHER = ['festivi-6h', 'rep-assegnate', 'malattia-rep', 'proposta', 'creative', 'colonne-colore', 'ferie-in-3', 'ps-giugno', 'permessi-novembre', 'pdf-mese'];
+const AR_OTHER = ['accorpati', 'festivi-6h', 'rep-assegnate', 'malattia-rep', 'proposta', 'creative', 'colonne-colore', 'ferie-in-3', 'ps-giugno', 'permessi-novembre', 'pdf-mese'];
 const AR_ST = { si: ['La segue', 'ok'], ctl: ['La controlla', 'info'], no: ['Non ancora', 'warn'] };
 // valori di partenza di ogni squadra (gli stessi delle app: 01-avvio.js DIURNI_FROM, 05-regole-opzioni.js COVERAGE_DEFAULT)
 const AR_TEAM = {
