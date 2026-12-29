@@ -15,6 +15,15 @@ const acRepN = r => Object.keys(r.rep || {}).length;
 const acName = (S, id) => nice((S.ops.find(o => o.id === id) || {}).name || id);
 const acMonths = (a, b) => { const out = []; for(let [y, m] = a.split('-').map(Number); y + '-' + String(m).padStart(2, '0') <= b.slice(0, 7); m === 12 ? (y++, m = 1) : m++) out.push(y + '-' + String(m).padStart(2, '0')); return out; };
 // chiave di una casella, come nelle app: NOME__MESE-giorno
+// saldo ore al 31 dicembre prima di from. Le ore dovute l'app le conta per giorno (6 ore lun–sab; autisti 7 h 12 lun–ven, tranne la
+// settimana da diurnista con l'orario da 6 ore), il motore le divide sui sette giorni: se l'anno finisce a metà settimana si pareggia
+function acStart(k, A, from) {
+    const y = +from.slice(0, 4), d = (y - 1) + '-12-31', wd = (AutoMotore.dateOf(d).getDay() + 6) % 7, out = {}, m = (A.S.diurni.filter(x => x.from <= d).pop() || {}).m;
+    Object.entries((A.fine || {})[y] || {}).forEach(([id, min]) => { if(!Number.isFinite(+min)) return;
+        const six = k === 'inf' || (m === '07:00-13:00' && Array.from({ length: 7 }, (_, j) => AutoMotore.rawOf((A.S.cells[AutoMotore.addDays(d, j - wd)] || {})[id])).some(v => /^[mpr]$/.test(v)));
+        out[id] = { d, min: Math.round(+min + (six ? Math.min(wd + 1, 6) * 360 : Math.min(wd + 1, 5) * 432) - (wd + 1) * 2160 / 7) }; });
+    return out;
+}
 const acKey = (id, iso) => id + '__' + MOD_MONTHS[+iso.slice(5, 7) - 1] + '-' + +iso.slice(8);
 const acShared = k => TEAMS[k].prova.ns === TEAMS[k].ufficiale.ns && TEAMS[k].prova.fb === TEAMS[k].ufficiale.fb;   // infermieri: prova e ufficiale leggono gli stessi turni
 const acLive = k => PA.mode[k] === 'ufficiale' || acShared(k);
@@ -40,6 +49,8 @@ async function acLoad(k, force) {
             const D = AR_TEAM[k], ops = [...new Set(names)].filter(n => n && !(oc.removed || {})[n] && !hid(n)).map(id => ({ id, name: (C.nameOverrides || {})[id] || id, contract: Number((oc.contract || {})[id]) || 36 }));
             const ord = (oc.order || []); ops.sort((a, b) => (ord.indexOf(a.id) + 1 || 999) - (ord.indexOf(b.id) + 1 || 999));
             A.S = { ops, cells, rep, first, last, cov: Object.assign({}, D.cov, C.coverageMin || {}), maxFerie: D.maxFerie, diurni: D.diurni, custom: C.customCodes || {} };
+            // saldo ore di fine anno, lo stesso del calendario: lo tiene aggiornato l'app (anno_AAAA)
+            A.fine = {}; await Promise.all([now.getFullYear() - 1, now.getFullYear()].map(async y => { const d = await (await cfgDoc(k, 'anno_' + y)).get({ source: 'server' }); A.fine[y + 1] = (d.exists && d.data().saldoFine) || {}; }));
             A.year = C.activeYear || now.getFullYear(); A.fire = C.dataSource === 'firebase'; A.at = Date.now();
             acSetup(k); A.res = A.chk = null;
         } catch(e) { console.warn('Turni automatici:', e); A.err = e.code || e.message; A.wait = null; }
@@ -60,7 +71,7 @@ let acW = null;
 function acRunWorker(what, S, tick) {
     if(acW) acW.terminate();
     return new Promise((ok, no) => {
-        const w = acW = new Worker('js/auto/worker.js?v=3'), end = () => { w.terminate(); if(acW === w) acW = null; };
+        const w = acW = new Worker('js/auto/worker.js?v=4'), end = () => { w.terminate(); if(acW === w) acW = null; };
         w.onmessage = e => { const m = e.data; if(m.p !== undefined) { tick && tick(m.p); return; } end(); m.err ? no(new Error(m.err)) : ok(m.ok); };
         w.onerror = e => { end(); no(new Error(e.message || 'il motore non si è avviato')); };
         w.postMessage({ what, S });
@@ -72,7 +83,7 @@ async function acTry() {
         await Promise.all([acLoad(k, true), arLoad(k)]); if(A.err) throw new Error(A.err);
         const R = PA.ar[arKey(k)]; if(R.err) throw new Error('regole non lette: ' + R.err);
         const g = acRange(k); if(!g) throw new Error('scegli un periodo valido');
-        const L = arList(k), S = Object.assign({}, A.S, g, A.toMode === 'mese' || A.from ? {} : { repFrom: [g.from, AutoMotore.firstRep(A.S, AutoMotore.addDays(acToday(), 1))].filter(Boolean).sort()[0] }, { order: L.map(x => ({ id: x.id, on: x.on })) });
+        const L = arList(k), S = Object.assign({}, A.S, g, A.toMode === 'mese' || A.from ? {} : { repFrom: [g.from, AutoMotore.firstRep(A.S, AutoMotore.addDays(acToday(), 1))].filter(Boolean).sort()[0] }, { start: acStart(k, A, g.from), order: L.map(x => ({ id: x.id, on: x.on })) });
         const res = await acRunWorker('create', S, p => { A.prog = p; const b = $('#ac-bar'); if(b) b.style.width = Math.round(p * 100) + '%'; });
         A.res = Object.assign(res, { S, sig: arSig(L), at: Date.now(), key: arKey(k) }); A.month = g.from.slice(0, 7);
     } catch(e) { console.error(e); toast('Prova non riuscita: ' + e.message, true); }
