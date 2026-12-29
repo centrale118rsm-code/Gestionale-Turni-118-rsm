@@ -17,8 +17,8 @@ PA.derby = null;
 PA.dz = { tab: 'regole', per: 1, team: '', open: '' };
 const DZ_PFX = (() => { const m = /[?&]derbydoc=([a-z0-9_-]{1,30})/i.exec(location.search); return m ? 'zz_' + m[1] + '_' : ''; })();
 const DZ_DOC = DZ_PFX ? DZ_PFX.slice(0, -1) : 'sfida';
-const DZ_GAMES = [[1, 'Acchiappa il collega'], [2, 'Turni in frantumi'], [3, 'Mortal PS'], [7, 'PSRally'], [8, 'Rubato il paziente'], [6, 'Codice Rosso']];
-const DZ_NM = { 1: 'Acchiappa il collega', 2: 'Turni in frantumi', 3: 'Mortal PS', 4: 'Lupo in Centrale', 5: 'Nascondino 3D', 6: 'Codice Rosso', 7: 'PSRally', 8: 'Rubato il paziente' };
+const DZ_GAMES = [[1, 'Acchiappa il collega'], [2, 'Turni in frantumi'], [3, 'Mortal PS'], [7, 'PSRally'], [8, 'Dai Dai...'], [6, 'Codice Rosso']];
+const DZ_NM = { 1: 'Acchiappa il collega', 2: 'Turni in frantumi', 3: 'Mortal PS', 4: 'Lupo in Centrale', 5: 'Nascondino 3D', 6: 'Codice Rosso', 7: 'PSRally', 8: 'Dai Dai...' };
 const dzCol = async () => (await fdb('aut')).collection('derby118');
 const DERBY_REF = async () => (await dzCol()).doc(DZ_DOC);
 const dzDay = d => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
@@ -136,7 +136,7 @@ function dzPageRules() {
         + card('Gettoni', 'toll', `<div class="bb-row ${oroG ? '' : 'off'}"><div class="bb-t"><b>🟡 Gettoni d’ORO: ${oroG ? oroG + ' al giorno' : 'spenti'}</b><small>${oroG ? `Ogni giorno arrivano nel salvadanaio di ognuno (si accumulano, al massimo ${oroM}). Solo le partite giocate con l’ORO danno punti alla squadra.` : 'Senza oro tutte le partite contano, come prima.'}</small></div></div>
             <div class="toolbar"><label>Ori al giorno <input type="number" min="0" max="20" value="${oroG}" style="width:64px" onchange="dzOro(this.value)"></label><label>Massimo nel salvadanaio <input type="number" min="1" max="999" value="${oroM}" style="width:70px" onchange="dzOroMax(this.value)"></label></div>
             <div class="bb-row" style="margin-top:10px"><div class="bb-t"><b>⚪ Gettoni d’ARGENTO: illimitati</b><small>Servono per giocare e allenarsi: nessun punto alla squadra (il record personale resta).</small></div></div>
-            <div class="bb-row"><div class="bb-t"><b>Giochi che fanno punti</b><small>Acchiappa il collega, Turni in frantumi e Mortal PS ONLINE. PSRally, Rubato il paziente, Codice Rosso e Mortal PS contro il computer sono solo per giocare.</small></div></div>
+            <div class="bb-row"><div class="bb-t"><b>Giochi che fanno punti</b><small>Acchiappa il collega, Turni in frantumi e Mortal PS ONLINE. PSRally, Dai Dai..., Codice Rosso e Mortal PS contro il computer sono solo per giocare.</small></div></div>
             <div class="toolbar" style="margin-top:8px"><button class="btn" onclick="dzGift()">${ico('redeem')}Regala ori a tutti</button><button class="btn ghost" onclick="dzTab('sv')">${ico('savings')}Vedi i salvadanai</button></div>
             ${d.svDono && d.svDono.n ? note(`Ultimo regalo: ${d.svDono.n} ori a tutti${d.svDono.at ? ', ' + new Date(d.svDono.at).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}. Arriva a ognuno quando riapre il Derby.`) : ''}`)
         + card('Chi è in turno', 'schedule', `<div class="seg">${opt('si', 'check_circle', 'Può giocare')}${opt('no', 'block', 'Non può giocare')}${opt('min', 'timer', 'Al massimo ' + min + ' minuti')}</div>
