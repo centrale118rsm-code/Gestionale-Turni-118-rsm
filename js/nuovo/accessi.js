@@ -107,10 +107,11 @@ function page_accessi() {
 // ── COSA FANNO NELL'APP (passo per passo) ───────────────────────────────────
 function page_attivita() {
     if(!ks().some(k => PA.data[k])) return loading();
-    const from = day0(PA.actP - 1), all = sessOf(from), names = [...new Set(all.map(sessWho))].sort((a, b) => a.localeCompare(b)), q = PA.actQ.trim().toLowerCase();
+    // si guarda l'ultimo uso, non l'apertura: chi tiene l'app aperta da ore (o da ieri) sta in cima quando la usa
+    const from = day0(PA.actP - 1), at = s => s.last || s.start, all = sessOf(0).filter(s => at(s) >= from).sort((a, b) => at(b) - at(a)), names = [...new Set(all.map(sessWho))].sort((a, b) => a.localeCompare(b)), q = PA.actQ.trim().toLowerCase();
     if(PA.actWho && !names.includes(PA.actWho)) PA.actWho = '';
     const list = all.filter(s => !PA.actWho || sessWho(s) === PA.actWho).filter(s => !q || [sessWho(s), s.device].concat(stepsOf(s).map(x => x.w + ' ' + (x.d || ''))).some(x => String(x || '').toLowerCase().includes(q)));
-    const steps = list.flatMap(stepsOf);
+    const steps = list.flatMap(stepsOf).filter(x => !x.t || x.t >= from);
     return `<div class="toolbar">${segBtns(PA.actP, [[1, 'Oggi'], [3, '3 giorni'], [7, '7 giorni'], [14, '14 giorni']], 'PA.actP=$;rerender()')}
             <select class="sel" aria-label="Persona" onchange="PA.actWho=this.value;rerender()"><option value="">Tutte le persone</option>${names.map(n => `<option value="${esc(n)}"${n === PA.actWho ? ' selected' : ''}>${esc(nice(n))}</option>`).join('')}</select>
             ${searchBox('act', PA.actQ, 'Cerca, per esempio reperibilità', 'PA.actQ=this.value')}</div>
