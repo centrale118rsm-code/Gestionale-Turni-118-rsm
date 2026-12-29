@@ -77,7 +77,7 @@ async function loadTeam(k, light) {
         const since = Date.now() - PA_SESS_DAYS * 864e5, from = incr ? Date.now() - PA_SESS_LIGHT_H * 36e5 : since;
         const dates = []; for(let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); dates.push(ymd(d)); }
         const sessQ = C.sessions.kind === 'autUff' ? db.collection(C.sessions.col).where('startedAt', '>=', new Date(from).toISOString()).orderBy('startedAt', 'desc').limit(400)
-            : db.collection(C.sessions.col).where('startTime', '>=', firebase.firestore.Timestamp.fromMillis(from)).orderBy('startTime', 'desc').limit(800);
+            : db.collection(C.sessions.col).where('startTime', '>=', firebase.firestore.Timestamp.fromMillis(from)).orderBy('startTime', 'desc').limit(1500);
         const idsQ = C.idsKind === 'doc' ? cfg('identities') : db.collection('infermieri26_identities');
         const O = C.sessions.old;   // raccolta della vecchia app (solo storico)
         const oldQ = O ? db.collection(O.col).where('startedAt', '>=', new Date(from).toISOString()).orderBy('startedAt', 'desc').limit(200) : null;
