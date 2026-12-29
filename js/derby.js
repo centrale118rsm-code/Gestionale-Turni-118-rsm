@@ -18,7 +18,7 @@ PA.dz = { tab: 'regole', per: 1, team: '', open: '' };
 const DZ_PFX = (() => { const m = /[?&]derbydoc=([a-z0-9_-]{1,30})/i.exec(location.search); return m ? 'zz_' + m[1] + '_' : ''; })();
 const DZ_DOC = DZ_PFX ? DZ_PFX.slice(0, -1) : 'sfida';
 const DZ_GAMES = [[1, 'Acchiappa il collega'], [2, 'Turni in frantumi'], [3, 'Mortal PS'], [6, 'Codice Rosso']];
-const DZ_NM = { 1: 'Acchiappa il collega', 2: 'Turni in frantumi', 3: 'Mortal PS', 4: 'Lupo in Centrale', 5: 'Nascondino 3D', 6: 'Codice Rosso' };
+const DZ_NM = { 1: 'Acchiappa il collega', 2: 'Turni in frantumi', 3: 'Mortal PS', 4: 'Lupo in Centrale', 5: 'Nascondino 3D', 6: 'Codice Rosso', 7: 'PSRally' };
 const dzCol = async () => (await fdb('aut')).collection('derby118');
 const DERBY_REF = async () => (await dzCol()).doc(DZ_DOC);
 const dzDay = d => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
