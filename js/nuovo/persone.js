@@ -51,7 +51,7 @@ function famOpen(k, n) { go('account', { team: k, person: n, tab: 'fam' }); }
 // tutti gli accessi salvati, non solo gli ultimi 14 giorni: si leggono quando si apre la scheda
 async function famLoad(k, n) {
     const id = k + '|' + n; PA.fam[id] = { loading: true }; PA.famN = 20;
-    try { const C = T(k), q = await (await fdb(C.fb)).collection(C.sessions.col).where('via', '==', 'familiare di ' + n).get(); PA.fam[id] = { list: q.docs.map(d => normSession(C.sessions.kind, d.id, d.data() || {})).filter(s => !isTestSess(s)).sort((a, b) => b.start - a.start) }; }
+    try { const C = T(k), q = await (await fdb(C.fb)).collection(C.sessions.col).where('via', '==', 'familiare di ' + n).get(); PA.fam[id] = { list: q.docs.map(d => normSession(C.sessions.kind, d.id, d.data() || {}, k)).filter(s => !isTestSess(s)).sort((a, b) => b.start - a.start) }; }
     catch(e) { PA.fam[id] = { err: e.code || e.message }; }
     if(PA.person) rerender();
 }

@@ -17,7 +17,7 @@ async function wheelLoad(k, force) {
     try {
         const C = T(k), db = await fdb(C.fb), not = PA.mode[k] === 'prova' ? 'ufficiale' : 'prova';
         const q = await db.collection(C.sessions.col).where('wheelSpins', '>', 0).limit(1000).get();
-        const S = q.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(s => s.app !== not && !/Headless/i.test(s.userAgent || ''));
+        const S = q.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(s => sessApp(k, s) !== not && !/Headless/i.test(s.userAgent || ''));
         PA.wheel[k] = { draws: wheelDraws(S, k), fun: S.flatMap(s => (s.wheelLog || []).filter(w => w && w.winner && w.mode !== 'slots').map(w => ({ k, t: w.t, n: w.winner, by: w.by || s.identity || '' }))) };
     } catch(e) { PA.wheel[k] = { err: e.code || e.message }; }
     if(PA.page === 'ruota' || PA.person) rerender();
