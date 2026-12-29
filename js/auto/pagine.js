@@ -60,7 +60,7 @@ let acW = null;
 function acRunWorker(what, S, tick) {
     if(acW) acW.terminate();
     return new Promise((ok, no) => {
-        const w = acW = new Worker('js/auto/worker.js?v=2'), end = () => { w.terminate(); if(acW === w) acW = null; };
+        const w = acW = new Worker('js/auto/worker.js?v=3'), end = () => { w.terminate(); if(acW === w) acW = null; };
         w.onmessage = e => { const m = e.data; if(m.p !== undefined) { tick && tick(m.p); return; } end(); m.err ? no(new Error(m.err)) : ok(m.ok); };
         w.onerror = e => { end(); no(new Error(e.message || 'il motore non si è avviato')); };
         w.postMessage({ what, S });
@@ -132,7 +132,7 @@ async function acWrite() {
             Object.entries(r.cells).forEach(([p, row]) => Object.entries(row).forEach(([iso, c]) => {
                 const cur = (fresh[iso] || {})[p]; if(iso <= acToday() || iso < r.from || iso > r.to || !AutoMotore.isFree(cur) || !/^(M|P|N|SM|R|M\+N|m|p|r)$/.test(c)) throw new Error('una casella non è più vuota (' + p + ', ' + iso + '). Non ho scritto niente');
                 if(cur && String(cur.v || '').trim() === '-') dash.push(acKey(p, iso) + '@' + iso.slice(0, 7));
-                (by[iso.slice(0, 7)] = by[iso.slice(0, 7)] || {})[acKey(p, iso)] = { v: c === 'SM' ? 'S' : c, subV: '' }; n++; }));
+                (by[iso.slice(0, 7)] = by[iso.slice(0, 7)] || {})[acKey(p, iso)] = AutoMotore.cellOf(c); n++; }));
             if(n !== r.n) throw new Error('i conti non tornano. Non ho scritto niente');
             // 3. turni, elenco per l'annulla, indice e registro: tutto insieme o niente
             M.forEach((ym, i) => { if(by[ym]) tx.set(refs[i], { cells: by[ym], updatedAt: now }, { merge: true }); });
@@ -191,10 +191,10 @@ const acGold = (k, r) => arList(k).filter(x => x.on && x.liv === 'oro' && x.id !
 function acRules(k, rep, S, created) {
     const none = { 'equita365': 1, 'festivi-media': 1 }, L = arList(k).filter(x => x.on && rep.rules[x.id]);
     return L.map(x => { const v = rep.rules[x.id], list = v.ex, n = list.length || (created && v.old ? 0 : v.n), tone = none[x.id] || !n ? 'ok' : x.liv === 'oro' && x.id !== 'mn-ultima' ? 'err' : 'warn', id = 'x-' + x.id, op = arOpen.has(id);
-        const unit = x.id === 'riposo-extra' ? ['settimana fuori', 'settimane fuori'] : x.id === 'domeniche' ? ['domenica di differenza', 'domeniche di differenza'] : x.id === 'mn-ultima' ? ['volta', 'volte'] : ['caso', 'casi'];
-        const lab = none[x.id] ? 'vedi i numeri' : x.id === 'mn-ultima' && !n ? 'mai usata' : n ? plur(n, ...unit) : 'rispettata', more = list.length > 0;
+        const unit = x.id === 'riposo-extra' ? ['settimana fuori', 'settimane fuori'] : x.id === 'domeniche' ? ['domenica di differenza', 'domeniche di differenza'] : x.id === 'weekend-liberi' ? ['fine settimana di differenza', 'fine settimana di differenza'] : x.id === 'mn-ultima' ? ['volta', 'volte'] : ['caso', 'casi'];
+        const lab = none[x.id] ? 'vedi i numeri' : x.id === 'mn-ultima' && !n ? 'mai usata' : n ? plur(n, ...unit) : 'rispettata', was = v.oldEx || [], more = list.length + was.length > 0, li = ([d, p, t]) => `<li><time>${acShort(d)}</time> ${p ? esc(acName(S, p)) : ''} ${esc(t || '')}</li>`;
         return `<div class="ac-r t-${tone}"><button ${more ? `aria-expanded="${op}" onclick="arToggleOpen('${id}')"` : 'disabled'}><i style="background:${BB_LIV[x.liv].c}" title="${BB_LIV[x.liv].l}"></i><span><b>${esc(x.s)}</b>${v.txt ? `<small>${esc(v.txt)}</small>` : ''}${v.old ? `<small>${plur(v.old, 'altro caso era', 'altri casi erano')} già nei turni scritti</small>` : ''}</span><em>${ico(tone === 'ok' ? 'check_circle' : tone === 'err' ? 'error' : 'warning')}${lab}</em>${more ? ico(op ? 'expand_less' : 'expand_more') : ''}</button>
-            ${op ? `<ul>${list.slice(0, 40).map(([d, p, t]) => `<li><time>${acShort(d)}</time> ${p ? esc(acName(S, p)) : ''} ${esc(t || '')}</li>`).join('')}${list.length > 40 ? `<li>e altri ${list.length - 40}</li>` : ''}</ul>` : ''}</div>`; }).join('');
+            ${op ? `<ul>${list.slice(0, 40).map(li).join('')}${list.length > 40 ? `<li>e altri ${list.length - 40}</li>` : ''}${was.length ? `<li><b>Già nei turni scritti</b></li>${was.slice(0, 40).map(li).join('')}${was.length > 40 ? `<li>e altri ${was.length - 40}</li>` : ''}` : ''}</ul>` : ''}</div>`; }).join('');
 }
 const acH = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',');
 function acPeople(rep, S) {
@@ -207,7 +207,7 @@ function acGrid(A, r) {
     const i0 = AutoMotore.dateOf(r.from), idx = d => Math.round((AutoMotore.dateOf(d) - i0) / 864e5), cnt = d => { const i = idx(d); return i >= 0 && r.after.days[i] ? r.after.days[i] : null; }, need = r.after.need, off = d => AutoMotore.dateOf(d).getDay() === 0 || AutoMotore.isHol(d);
     const cls = d => (off(d) ? ' fes' : '') + (d === r.from ? ' cut' : '');
     const isRep = (o, d) => ((r.rep || {})[d] || (S.rep || {})[d]) === o.id ? ' rep' : '';
-    const cell = (o, d) => { const n = (r.cells[o.id] || {})[d]; if(n) return `<td class="new${cls(d)}${isRep(o, d)}"><span class="mc mc-${n.replace(/\W/g, '')}">${n === 'SM' ? 'S' : n}</span></td>`;
+    const cell = (o, d) => { const n = (r.cells[o.id] || {})[d]; if(n) return `<td class="new${cls(d)}${isRep(o, d)}"><span class="mc mc-${n.replace(/\W/g, '')}">${n === 'SM' ? 'S' : n === 'F' ? 'NG' : n}</span></td>`;
         const c = (S.cells[d] || {})[o.id]; if(AutoMotore.isFree(c)) return `<td class="${cls(d)}"></td>`; const s = AutoMotore.subOf(c), ab = MOD_SUB[s], v = AutoMotore.rawOf(c), t = ab ? s.toUpperCase() : v.length > 3 ? v.slice(0, 2) + '.' : v; return `<td class="old${cls(d)}${isRep(o, d)}" title="${esc(ab || MOD_CODE[v] || v)}">${esc(t)}</td>`; };
     const tot = (f, l, q) => `<tr class="tot"><th>${l}</th>${days.map(d => { const c = cnt(d); return `<td class="${(c && c[f] < q ? 'bad' : '') + cls(d)}">${c ? c[f] : ''}</td>`; }).join('')}</tr>`;
     return `<div class="ac-m"><button class="icon-btn" aria-label="Mese prima" ${at > 0 ? '' : 'disabled'} onclick="acSet('month','${M[at - 1] || ym}')">${ico('chevron_left')}</button><b>${nice(MOD_MONTHS[m - 1])} ${y}</b><button class="icon-btn" aria-label="Mese dopo" ${at < M.length - 1 ? '' : 'disabled'} onclick="acSet('month','${M[at + 1] || ym}')">${ico('chevron_right')}</button></div>
