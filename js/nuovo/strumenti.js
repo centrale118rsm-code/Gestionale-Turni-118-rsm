@@ -49,18 +49,21 @@ const leftBtn = (t, n, r) => ACCT_PH_FREE.includes(n) ? '' : r.left ? `<button c
 const DEV_DAYS = 60;
 function devOver(t, n, max) {
     const out = acctRec(t, n).out || {}, l = ((PA.acctDevs || {})[t + '|' + n] || []).filter(d => !out[d.uid] && d.at && Date.now() - d.at <= DEV_DAYS * 864e5), c = {}, id = d => d.app + '|' + d.site;
-    l.forEach(d => c[id(d)] = (c[id(d)] || 0) + 1); return l.filter(d => c[id(d)] > max);
+    l.forEach(d => (c[id(d)] = c[id(d)] || new Set()).add(devKind(d))); return l.filter(d => c[id(d)].size > max);
 }
 function page_limite() {
     if(!PA.acct) return PA.refreshing ? loading() : empty('cloud_off', 'Non riesco a leggere gli account.', 'err');
     const c = devCfg(), over = [], left = []; ['aut', 'inf'].forEach(t => acctNames(t).forEach(n => { const r = acctRec(t, n); if(r.left) left.push({ t, n, r }); else if(!ACCT_PH_FREE.includes(n)) { const l = devOver(t, n, c.max); if(l.length) over.push({ t, n, l }); } }));
     return card('Limite dei dispositivi', '', `<div class="rowi"><div><b>${c.on ? `Al massimo ${plur(c.max, 'dispositivo', 'dispositivi')} a persona` : 'Nessun limite'}</b><small>Non vale per gli accessi condivisi, il coordinatore e i familiari.</small></div>${stSwitch(c.on, 'devSet({on:this.checked})', 'Limite dei dispositivi')}</div>${c.on ? `<div class="rowi st-pr"><div><b>Quanti</b></div>${segBtns(c.max, [[1, '1'], [2, '2'], [3, '3'], [4, '4']], 'devSet({max:$})')}</div>
-            <div class="rowi"><div><b>Chi lo supera scollega da solo uno dei suoi</b><small>${c.self ? 'Se cambia telefono fa tutto da sé.' : 'Non entra finché non ne scolleghi uno tu.'}</small></div>${stSwitch(c.self, 'devSet({self:this.checked})', 'Scollega da solo')}</div>` : ''}<p class="err-t">Per ora il limite lo rispettano solo le app di prova.</p>`)
-        + card(`Con più di ${plur(c.max, 'dispositivo', 'dispositivi')} nella stessa app <span class="cnt">${over.length}</span>`, '', over.length ? over.map(x => `<div class="day">${who(x.t, x.n)} ${teamTag(x.t)}</div>` + x.l.map(d => devRow(x.t, x.n, d)).join('')).join('') : empty('verified_user', 'Nessuno.', 'ok'))
+            <div class="rowi"><div><b>Chi lo supera scollega da solo uno dei suoi</b><small>${c.self ? 'Se cambia telefono fa tutto da sé.' : 'Non entra finché non ne scolleghi uno tu.'}</small></div>${stSwitch(c.self, 'devSet({self:this.checked})', 'Scollega da solo')}</div>` : ''}<p class="err-t">Per ora il limite lo rispettano solo le app di prova, che contano ogni accesso: anche una reinstallazione.</p>`)
+        + card(`Con più di ${plur(c.max, 'dispositivo', 'dispositivi')} nella stessa app <span class="cnt">${over.length}</span>`, '', over.length ? over.map(x => `<div class="day">${who(x.t, x.n)} ${teamTag(x.t)}</div>` + devRows(x.t, x.n, x.l)).join('') : empty('verified_user', 'Nessuno.', 'ok'))
         + card(`Non lavorano più <span class="cnt">${left.length}</span>`, '', left.length ? left.map(x => `<div class="rowi"><div><b>${esc(nice(x.n))}</b> ${teamTag(x.t)}<small>${x.r.left.at ? 'dal ' + when(ms(x.r.left.at)) : ''}</small></div><button class="btn sm" onclick="leftSet('${x.t}',${jsq(x.n)},false)">Riattiva</button></div>`).join('') : '<p class="muted">Nessuno. Si toglie una persona dalla sua scheda, in Password.</p>')
-        + note(`Contano i dispositivi usati negli ultimi ${DEV_DAYS} giorni, in ogni app per conto suo. Ogni app installata o browser è un dispositivo.`);
+        + note(`Contano i dispositivi usati negli ultimi ${DEV_DAYS} giorni, in ogni app per conto suo. Più accessi dello stesso tipo (per esempio iPhone) contano come uno solo.`);
 }
 const devRow = (t, n, d) => `<div class="rowi">${ico('smartphone')}<div><b>${esc(d.dev)}</b><small>app ${esc(TEAMS[d.app] ? TEAMS[d.app].name.toLowerCase() : d.app || '')} ${/PROVA/i.test(d.site || '') ? 'di prova ' : ''}· visto ${ago(d.at)}</small></div><button class="btn sm danger-ghost" onclick="devKick('${t}',${jsq(n)},${jsq(d.uid)},${jsq(d.dev)})">Scollega</button></div>`;
+
+// un telefono per riga; gli altri accessi dello stesso tipo (app reinstallata, altro browser, altra app) chiusi sotto
+const devRows = (t, n, l) => devGroups(l).map(g => devRow(t, n, g) + (g.all.length > 1 ? `<details class="fold"><summary>${plur(g.all.length - 1, 'altro accesso', 'altri accessi')} da ${esc(devKind(g))}</summary>${g.all.slice(1).map(d => devRow(t, n, d)).join('')}</details>` : '')).join('');
 
 // ── ferie desiderate: chi ha scritto e quanto (sola lettura) ──
 PA.des = {}; PA.desY = new Date().getFullYear() + (new Date().getMonth() >= 8 ? 1 : 0);

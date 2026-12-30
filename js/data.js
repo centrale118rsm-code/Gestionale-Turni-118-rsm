@@ -158,16 +158,24 @@ async function loadAccounts() {
     const [d, devs] = await Promise.all([safe(db.collection(ACCT.col).doc(ACCT.doc).get()), safe(db.collection(ACCT.ids).where('acctV', '==', 1).get())]);
     PA.acct = d && d.exists ? ((d.data() || {})[ACCT.field] || {}) : (d ? {} : null);
     const out = {};
-    if(devs) devs.forEach(x => { const v = x.data() || {}; const key = v.acctView === 'fam' ? 'fam|' + v.acctTeam + '|' + v.famOf : v.acctTeam + '|' + v.acctName;
+    if(devs) devs.forEach(x => { const v = x.data() || {}; if(devTest(v)) return; const key = v.acctView === 'fam' ? 'fam|' + v.acctTeam + '|' + v.famOf : v.acctTeam + '|' + v.acctName;
         (out[key] = out[key] || []).push({ uid: x.id, dev: v.acctDevice || 'Dispositivo', app: v.acctApp, at: ms(v.acctSeen), team: v.acctTeam, name: v.acctView === 'fam' ? v.famOf || '' : v.acctName, fam: v.acctView === 'fam', ua: v.acctUa || '', site: v.acctSite || '' }); });
     Object.values(out).forEach(l => l.sort((a, b) => b.at - a.at));
     PA.acctDevs = out;
 }
+// 30/12/2026 (Mat: «come fanno ad avere 5, 6, 7 telefoni?»): fino al 5/12 le prove automatiche delle app entravano davvero
+// con i nomi degli operatori (290 «Chrome • Linux» su 406). Non sono telefoni: qui non si mostrano. Un Linux visto dopo si mostra.
+const DEV_TEST_END = Date.parse('2026-12-06T00:00:00Z');
+function devTest(v) { return v.acctDevice === 'Chrome • Linux' && ms(v.acctSeen) < DEV_TEST_END; }
+// tipo di apparecchio (iOS, Android, Windows…): lo stesso telefono lascia un accesso nuovo per ogni app, browser o reinstallazione
+const devKind = d => String(d.dev || '').split(' • ').pop() || 'Dispositivo';
+// un elemento per tipo di apparecchio: l'accesso più recente, con dentro tutti gli altri (all)
+function devGroups(l) { const g = {}; l.slice().sort((a, b) => b.at - a.at).forEach(d => (g[devKind(d)] = g[devKind(d)] || []).push(d)); return Object.values(g).map(a => Object.assign({}, a[0], { all: a })); }
 // 21/12/2026 (Mat): quanti telefoni entrano con quel nome. Contano quelli usati negli ultimi ACCT_PH_DAYS giorni
-// (i familiari a parte, col loro codice). Ogni app installata o browser diverso è un "telefono": prova e ufficiale
-// sullo stesso telefono contano 2.
+// (i familiari a parte, col loro codice). Dal 30/12 gli accessi dello stesso tipo di apparecchio
+// contano 1 (due iPhone della stessa persona risultano quindi uno solo: le app non salvano di più).
 const ACCT_PH_DAYS = 30, ACCT_PH_MAX = 2;
-function acctPhones(t, n) { const out = PA.acct && PA.acct[t] && PA.acct[t][n] && PA.acct[t][n].out || {}; return ((PA.acctDevs || {})[t + '|' + n] || []).filter(d => !out[d.uid] && d.at && Date.now() - d.at <= ACCT_PH_DAYS * 864e5); }
+function acctPhones(t, n) { const out = PA.acct && PA.acct[t] && PA.acct[t][n] && PA.acct[t][n].out || {}; return devGroups(((PA.acctDevs || {})[t + '|' + n] || []).filter(d => !out[d.uid] && d.at && Date.now() - d.at <= ACCT_PH_DAYS * 864e5)); }
 const acctPhoneTone = c => c > ACCT_PH_MAX + 1 ? 'err' : c > ACCT_PH_MAX ? 'warn' : c ? 'ok' : 'muted';
 const ACCT_PH_FREE = ['COORDINATORE', 'TESTER', 'TEST', 'BARBIERI', 'CENTRALE 118 1', 'CENTRALE 118 2', 'GUARDIOLA', 'PRONTO SOCCORSO'];
 const acctMap = t => { const m = PA.acct && PA.acct[t]; return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; };
