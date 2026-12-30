@@ -37,7 +37,7 @@ function personSum(k, p, an, acc, ph) {
 function personAcc(k, p, acc) {
     const out = acc.out || {}, linked = ((PA.acctDevs || {})[k + '|' + p.name] || []).filter(d => !out[d.uid]);
     return `<div class="grid2">${card('Password', '', `<p class="muted">Password: ${acc.blocked ? 'account bloccato' : acc.h ? 'scelta da ' + esc(nice(p.name)) : 'ancora quella provvisoria (118)'}${acc.fam ? ' · accesso familiare attivo' : ''}</p><div class="acts">${acctBtns(k, p.name, acc)}<button class="btn sm" onclick="releaseName('${k}',${jsq(p.name)})">Libera il nome in «Chi sei?»</button></div>`)}
-            ${card('Telefoni collegati all’account', '', linked.length ? linked.map(d => devRow(k, p.name, d)).join('') : empty('smartphone', 'Nessun telefono collegato.'))}</div>`;
+            ${card('Telefoni collegati all’account', '', linked.length ? devRows(k, p.name, linked) : empty('smartphone', 'Nessun telefono collegato.'))}</div>`;
 }
 function personApp(k, p) {
     const steps = p.sess.flatMap(stepsOf), ss = p.sess.slice().sort((a, b) => b.start - a.start);
@@ -93,7 +93,7 @@ function page_account() {
     return `<div class="kpis">${kpi('', all.length, 'account', '')}${kpi('', all.filter(x => x.r.h).length, 'con password scelta', '', 'ok')}${kpi('', all.filter(x => !x.r.h && !x.r.blocked && !x.r.left).length, 'ancora con la 118', '', 'warn')}${kpi('', all.filter(x => x.r.blocked).length, 'bloccati', '')}${kpi('', all.filter(x => x.ph.length > ACCT_PH_MAX && !ACCT_PH_FREE.includes(x.n)).length, 'con più di ' + ACCT_PH_MAX + ' telefoni', '', 'warn')}</div>
         <div class="toolbar">${searchBox('acct', PA.acctSearch, 'Cerca un account', 'PA.acctSearch=this.value')}${segBtns(PA.acctSort, [['nome', 'Nome'], ['tel', 'Più telefoni']], 'PA.acctSort=$;rerender()')}</div>
         ${card('', '', `<div class="tbl t-acct"><div class="tr th"><span>Nome</span><span>Password</span><span>Telefoni</span><span>Familiari</span><span></span></div>${L.map(({ t, n, r, ph, fam }) => `<div class="tr"><span>${who(t, n)} ${teamTag(t)}</span><span data-l="Password">${st(r)}</span><span data-l="Telefoni">${pill(plur(ph.length, 'telefono', 'telefoni'), ACCT_PH_FREE.includes(n) ? '' : acctPhoneTone(ph.length))}<small>${ph.slice(0, 3).map(d => esc(d.dev)).join(', ')}${ph.length > 3 ? ' +' + (ph.length - 3) : ''}</small></span><span data-l="Familiari">${r.fam || fam ? `<button class="btn sm" onclick="famOpen('${t}',${jsq(n)})">${plur(fam, 'collegato', 'collegati')}${ico('chevron_right')}</button>` : '<span class="muted">codice spento</span>'}</span><span class="acts"><button class="btn sm" onclick="go('account',{team:'${t}',person:${jsq(n)},tab:'account'})">Gestisci</button></span></div>`).join('')}</div>`)}
-        ${note('<b>Riporta a 118</b>: la persona rientra con la password provvisoria e ne sceglie una nuova; i telefoni già collegati restano dentro. <b>Blocca</b>: esce subito da tutti i telefoni, familiari compresi. Ogni app o browser conta come un telefono.')}`;
+        ${note('<b>Riporta a 118</b>: la persona rientra con la password provvisoria e ne sceglie una nuova; i telefoni già collegati restano dentro. <b>Blocca</b>: esce subito da tutti i telefoni, familiari compresi. Più accessi dallo stesso tipo di telefono (app reinstallata, altro browser) contano come uno.')}`;
 }
 PA.telQ = '';
 function page_telefoni() {
